@@ -3,7 +3,7 @@
 import { useCallback, useMemo } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-import { overviewFixture } from "@/lib/demo/overview-fixture";
+import { demoScope } from "@/lib/demo/scope-options";
 import {
   matchesAccountScope,
   parseScopeQuery,
@@ -17,26 +17,23 @@ export function useAccountScope() {
   const searchParams = useSearchParams();
 
   const query = useMemo(
-    () => parseScopeQuery(searchParams, overviewFixture.scope),
-    [searchParams]
+    () => parseScopeQuery(searchParams, demoScope),
+    [searchParams],
   );
 
-  const isDemoAccountSelected = matchesAccountScope(
-    overviewFixture.scope,
-    query
-  );
+  const isDemoAccountSelected = matchesAccountScope(demoScope, query);
 
   const setQuery = useCallback(
     (next: ScopeQuery) => {
       router.replace(`${pathname}?${serializeScopeQuery(next)}`);
     },
-    [pathname, router]
+    [pathname, router],
   );
 
   return {
     query,
     setQuery,
     isDemoAccountSelected,
-    scope: overviewFixture.scope,
+    scope: demoScope,
   };
 }

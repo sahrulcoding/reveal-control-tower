@@ -1,4 +1,5 @@
 import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableHeader,
@@ -7,44 +8,67 @@ import {
   TableRow,
   TableCell,
 } from "@/components/ui/table";
-import type { OverviewFixture } from "@/lib/demo/types";
-import { formatIdr, summarizeOverview } from "@/lib/demo/overview-summary";
+import type { Snapshot } from "@/lib/demo/contracts";
+import { formatIdr } from "@/lib/demo/format";
+import { useDemo } from "@/components/demo/demo-provider";
 import { OverviewSection, labelClass } from "./overview-section";
-
-export function FinancialControl({ fixture }: { fixture: OverviewFixture }) {
-  const s = summarizeOverview(fixture);
+export function FinancialControl({
+  snapshot,
+  number = "04",
+}: {
+  snapshot: Snapshot;
+  number?: string;
+}) {
+  const { openDrawer } = useDemo();
+  const f = snapshot.financial;
   const bridge = [
-    ["Premium correction", s.premiumDelta, "Source basis → expected basis"],
+    [
+      "Premium correction",
+      f.premiumCorrection,
+      "Source basis → expected basis",
+      "premium",
+    ],
     [
       "Commission dependency",
-      s.commissionEffect,
-      `${fixture.financialBasis.commissionBasisPoints / 100}% of the premium basis`,
+      f.commissionEffect,
+      `${f.commissionRate} of standard risk premium`,
+      "commission",
     ],
-    ["Net statement impact", s.netDelta, "Expected adjustment · not released"],
-  ] as const;
+    [
+      "Net statement impact",
+      f.netAdjustment,
+      "Original draft → expected statement",
+      "statement",
+    ],
+  ];
   const rows = [
-    ["Premium", s.sourcePremium, s.expectedPremium, s.premiumDelta],
+    ["Premium", f.sourcePremium, f.controlledPremium, f.expectedPremium],
     [
       "Commission deduction",
-      s.sourceCommission,
-      s.expectedCommission,
-      s.commissionEffect,
+      f.sourceCommission,
+      f.controlledCommission,
+      f.expectedCommission,
     ],
-    ["Recognized claim deduction", s.claim, s.claim, BigInt(0)],
-    ["Net statement", s.draftNet, s.expectedNet, s.netDelta],
-  ] as const;
+    ["Recognized claim deduction", f.claim, f.claim, f.claim],
+    [
+      "Net statement",
+      f.draftStatement,
+      f.controlledStatement,
+      f.expectedStatement,
+    ],
+  ];
   return (
     <OverviewSection
       id="financial-control"
-      number="04"
+      number={number}
       title="Financial control"
-      aside="Expected correction · approval pending"
+      aside="CALCULATED RESULT · FastAPI"
     >
       <div className="grid grid-cols-1 border-y border-border bg-card md:grid-cols-3">
-        {bridge.map(([label, amount, note], index) => (
+        {bridge.map(([label, amount, note, id], index) => (
           <div
-            key={label}
-            className={`p-5 md:p-6 ${index === 2 ? "bg-secondary" : ""} ${index > 0 ? "border-t border-border md:border-t-0 md:border-l" : ""}`}
+            key={id}
+            className={`p-5 md:p-6 ${index === 2 ? "bg-secondary" : ""} ${index ? "border-t border-border md:border-t-0 md:border-l" : ""}`}
           >
             <div className="flex items-center justify-between gap-3">
               <p className={labelClass}>{label}</p>
@@ -63,28 +87,42 @@ export function FinancialControl({ fixture }: { fixture: OverviewFixture }) {
             <p className="mt-2 text-xs leading-5 text-muted-foreground">
               {note}
             </p>
+            <Button
+              variant="link"
+              className="mt-3 px-0 text-xs font-normal text-foreground"
+              onClick={() => openDrawer({ type: "calculation", id })}
+            >
+              Show calculation <ArrowRight aria-hidden />
+            </Button>
           </div>
         ))}
       </div>
       <p className="my-4 max-w-3xl text-sm leading-6 text-muted-foreground">
-        A premium correction does not flow 1:1 into the net statement:
-        commission changes with the premium basis. This is an expected
-        accounting adjustment, not received cash or approved settlement.
+        A premium correction does not flow 1:1 into the statement: commission
+        changes with the premium basis. Current controlled values update after
+        the demo correction; expected values are the rule-calculated target.
       </p>
       <div className="border-y border-border">
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead className="px-4">Statement basis</TableHead>
-              <TableHead className="px-4 text-right">Source / draft</TableHead>
-              <TableHead className="px-4 text-right">
-                Expected controlled*
-              </TableHead>
-              <TableHead className="px-4 text-right">Net effect</TableHead>
+              {[
+                "Statement basis",
+                "Original / draft",
+                "Current controlled",
+                "Expected basis",
+              ].map((label, i) => (
+                <TableHead
+                  key={label}
+                  className={`px-4 ${i ? "text-right" : ""}`}
+                >
+                  {label}
+                </TableHead>
+              ))}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map(([label, source, expected, effect], i) => (
+            {rows.map(([label, source, current, expected], i) => (
               <TableRow
                 key={label}
                 className={
@@ -98,10 +136,10 @@ export function FinancialControl({ fixture }: { fixture: OverviewFixture }) {
                   {formatIdr(source)}
                 </TableCell>
                 <TableCell className="px-4 text-right tabular-nums">
-                  {formatIdr(expected)}
+                  {formatIdr(current)}
                 </TableCell>
                 <TableCell className="px-4 text-right tabular-nums">
-                  {formatIdr(effect, true)}
+                  {formatIdr(expected)}
                 </TableCell>
               </TableRow>
             ))}
@@ -109,9 +147,9 @@ export function FinancialControl({ fixture }: { fixture: OverviewFixture }) {
         </Table>
       </div>
       <p className="mt-3 text-xs leading-5 text-muted-foreground">
-        *Expected if the premium correction is accepted and required controls
-        pass. Original values are retained; no approved or released statement
-        exists.
+        {f.statementBasis} Release status:{" "}
+        {snapshot.release.status.replaceAll("_", " ")}. No real accounting
+        posting or cash execution.
       </p>
     </OverviewSection>
   );

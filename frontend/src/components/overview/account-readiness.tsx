@@ -1,137 +1,110 @@
-import { ArrowRight, Check, Circle } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  RELEASE_STATUS_LABEL,
-  toneForReleaseStatus,
-} from "@/lib/domain/status";
-import type { ControlGate, OverviewFixture } from "@/lib/demo/types";
-import { formatIdr, summarizeOverview } from "@/lib/demo/overview-summary";
+import type { Snapshot } from "@/lib/demo/contracts";
+import { formatIdr, stateLabel } from "@/lib/demo/format";
 import {
   formatDisplayDate,
   formatDisplayTimestamp,
 } from "@/lib/formatting/datetime";
+import { useDemo } from "@/components/demo/demo-provider";
 import { OverviewSection, labelClass } from "./overview-section";
 
-function GateDetails({
-  title,
-  gates,
-}: {
-  title: string;
-  gates: ControlGate[];
-}) {
-  return (
-    <details className="mt-3 text-sm">
-      <summary className="w-fit cursor-pointer py-1 text-muted-foreground underline decoration-border-control underline-offset-4">
-        {title}
-      </summary>
-      <ul className="mt-3 space-y-3">
-        {gates.map((gate) => (
-          <li key={gate.id} className="flex gap-2">
-            {gate.complete ? (
-              <Check
-                className="mt-1 size-3.5 shrink-0 text-status-success"
-                aria-hidden
-              />
-            ) : (
-              <Circle
-                className="mt-1 size-3.5 shrink-0 text-muted-foreground"
-                aria-hidden
-              />
-            )}
-            <div>
-              <p className="font-medium">
-                {gate.label}{" "}
-                <span className="text-xs font-normal text-muted-foreground">
-                  · {gate.complete ? "Satisfied" : "Pending"}
-                </span>
-              </p>
-              <p className="mt-0.5 text-xs leading-5 text-muted-foreground">
-                {gate.reason}
-              </p>
-            </div>
-          </li>
-        ))}
-      </ul>
-    </details>
+const headlines: Record<string, string> = {
+  blocked: "Blocked",
+  review_required: "Review required",
+  ready_for_approval: "Ready for release",
+  released: "Released",
+};
+export function AccountReadiness({ snapshot }: { snapshot: Snapshot }) {
+  const { openDrawer } = useDemo();
+  const { release, settlement, financial: f } = snapshot;
+  const blocker = snapshot.validation.find(
+    (result) => result.status === "blocked",
   );
-}
-
-export function AccountReadiness({
-  fixture,
-  onInspect,
-}: {
-  fixture: OverviewFixture;
-  onInspect: (id: string) => void;
-}) {
-  const summary = summarizeOverview(fixture);
-  const blocker = summary.blockingExceptions[0];
-  const account = fixture.accounts[0];
   return (
     <OverviewSection
       id="account-readiness"
       number="01"
       title="Account readiness"
-      aside={fixture.scope.accountId}
+      aside={snapshot.scope.accountId}
     >
       <div className="grid grid-cols-12 border-t-2 border-t-primary border-b border-border bg-card">
         <div className="col-span-12 p-5 md:p-6 xl:col-span-8 xl:border-r xl:border-border">
-          <p className={labelClass}>Needs your attention</p>
+          <p className={labelClass}>
+            {blocker
+              ? "Needs your attention"
+              : release.status === "released"
+                ? "Statement release recorded"
+                : "Ready for analyst review"}
+          </p>
           <h3
-            className="mt-3 text-[42px] leading-none font-semibold tracking-[-0.04em] uppercase md:text-5xl"
-            style={{
-              color: `var(--status-${toneForReleaseStatus(fixture.releaseStatus)})`,
-            }}
+            className={`mt-3 text-[38px] leading-[1.1] font-semibold tracking-[-0.04em] uppercase md:text-[44px] ${release.status === "blocked" ? "text-status-danger" : release.status === "released" || release.status === "ready_for_approval" ? "text-status-success" : "text-foreground"}`}
           >
-            {RELEASE_STATUS_LABEL[fixture.releaseStatus]}
+            {headlines[release.status] ?? stateLabel(release.status)}
           </h3>
           <p className="mt-4 text-lg leading-7 font-medium">
-            {summary.blockingExceptions.length} blocking exception prevents
-            statement release.
+            {blocker
+              ? `${snapshot.blockingCount} blocking exception prevents statement release.`
+              : release.status === "released"
+                ? "The controlled demo statement is released. Settlement has separate controls."
+                : release.satisfied === release.required
+                  ? "All release controls passed. You can record the demo release."
+                  : "Premium validation passed. Complete the remaining review controls."}
           </p>
           <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-            Review the premium difference against the demo rate basis. Claim
-            review and final sign-off also remain pending.
+            {blocker
+              ? "Review the premium difference against the demo rate basis. Claim review and final sign-off also remain pending."
+              : "Review the checklist for the next eligible action. Bank evidence remains separate from statement release."}
           </p>
-          {blocker && (
-            <Button
-              className="mt-5 h-10 rounded-sm bg-foreground px-4 text-background hover:bg-foreground/85"
-              onClick={() => onInspect(blocker.id)}
-            >
-              Review blocking exception <ArrowRight aria-hidden />
-            </Button>
-          )}
+          <Button
+            className="mt-5 h-10 rounded-sm bg-foreground px-4 text-background hover:bg-foreground/85"
+            onClick={() =>
+              openDrawer(
+                blocker
+                  ? { type: "exception", id: blocker.id }
+                  : { type: "controls", kind: "release" },
+              )
+            }
+          >
+            {blocker ? "Review blocking exception" : "Review release controls"}{" "}
+            <ArrowRight aria-hidden />
+          </Button>
           <div className="mt-6 flex flex-wrap gap-x-8 gap-y-3 border-t border-border pt-4">
             <div>
-              <p className={labelClass}>Premium difference</p>
+              <p className={labelClass}>Source → expected premium</p>
               <p className="mt-1 text-xl font-medium tabular-nums">
-                {formatIdr(summary.premiumDelta, true)}
+                {formatIdr(f.premiumCorrection, true)}
               </p>
             </div>
             <div>
-              <p className={labelClass}>Expected net impact</p>
+              <p className={labelClass}>Net statement adjustment</p>
               <p className="mt-1 text-xl font-medium tabular-nums">
-                {formatIdr(summary.netDelta, true)}
+                {formatIdr(f.netAdjustment, true)}
               </p>
             </div>
           </div>
           <p className="mt-3 text-xs leading-5 text-muted-foreground">
-            Expected impact only. No correction, approval or released statement
-            has been recorded.
+            {release.status === "released"
+              ? "Demo release recorded. This is an accounting adjustment, not received cash."
+              : "Calculated expected impact. Controlled working values require the remaining release controls."}
           </p>
         </div>
         <div className="col-span-12 border-t border-border p-5 md:p-6 xl:col-span-4 xl:border-t-0">
           <p className={labelClass}>Account control facts</p>
           <dl className="mt-3 divide-y divide-border text-sm">
             {[
-              ["Cedant", fixture.scope.cedantName],
-              ["Treaty", fixture.scope.treatyName],
+              ["Cedant", snapshot.scope.cedantName],
+              ["Treaty", snapshot.scope.treatyName],
               [
                 "Period / currency",
-                `${fixture.scope.periodLabel} / ${fixture.scope.currency}`,
+                `${snapshot.scope.periodLabel} / ${snapshot.scope.currency}`,
               ],
-              ["Data cutoff", formatDisplayDate(fixture.provenance.cutoffDate)],
-              ["Responsible role", account.owner],
-              ["Last assessed", formatDisplayTimestamp(fixture.assessedAt)],
+              [
+                "Data cutoff",
+                formatDisplayDate(snapshot.provenance.cutoffDate),
+              ],
+              ["Responsible role", snapshot.responsibleRole],
+              ["Last assessed", formatDisplayTimestamp(snapshot.assessedAt)],
             ].map(([label, value]) => (
               <div
                 key={label}
@@ -147,56 +120,55 @@ export function AccountReadiness({
             ))}
           </dl>
           <p className="mt-3 text-xs leading-5 text-muted-foreground">
-            Fixed demo assessment. Human review has not been completed.
+            Demo clock and workflow state update through explicit, audited
+            actions.
           </p>
         </div>
         <div className="col-span-12 grid grid-cols-1 border-t border-border bg-secondary/60 md:grid-cols-2">
-          <div className="p-5 md:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-sm font-semibold">Statement release</h4>
-              <span className="text-xs font-semibold text-status-danger uppercase">
-                Blocked
-              </span>
-            </div>
-            <p className="mt-2 text-sm">
-              <strong className="tabular-nums">
-                {summary.satisfiedStatementGates}/
-                {fixture.statementGates.length}
-              </strong>{" "}
-              controls satisfied
-            </p>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              Premium validation is the immediate blocker; required reviews are
-              still pending.
-            </p>
-            <GateDetails
-              title="See release controls"
-              gates={fixture.statementGates}
-            />
-          </div>
-          <div className="border-t border-border p-5 md:border-t-0 md:border-l md:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-sm font-semibold">Settlement</h4>
-              <span className="text-xs font-medium text-muted-foreground uppercase">
-                Not started
-              </span>
-            </div>
-            <p className="mt-2 text-sm">
-              <strong className="tabular-nums">
-                {summary.satisfiedSettlementGates}/
-                {fixture.settlementGates.length}
-              </strong>{" "}
-              controls satisfied
-            </p>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              Awaiting statement release, then bank receipt and allocation. Bank
-              evidence is unavailable at this cutoff.
-            </p>
-            <GateDetails
-              title="See settlement controls"
-              gates={fixture.settlementGates}
-            />
-          </div>
+          {[
+            ["release", "Statement release", release],
+            ["settlement", "Settlement", settlement],
+          ].map(([kind, title, raw]) => {
+            const control = raw as Snapshot["release"];
+            return (
+              <div
+                key={String(kind)}
+                className="border-border p-5 even:border-t md:p-6 md:even:border-t-0 md:even:border-l"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="text-sm font-semibold">{String(title)}</h4>
+                  <span
+                    className={`text-xs font-semibold uppercase ${control.status === "blocked" ? "text-status-danger" : control.status === "released" || control.status === "reconciled" ? "text-status-success" : "text-muted-foreground"}`}
+                  >
+                    {stateLabel(control.status)}
+                  </span>
+                </div>
+                <p className="mt-2 text-sm">
+                  <strong className="tabular-nums">
+                    {control.satisfied}/{control.required}
+                  </strong>{" "}
+                  controls passed
+                </p>
+                <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                  {kind === "release"
+                    ? "Source, validation, claim review, reconciliation and analyst sign-off."
+                    : "Statement release, bank evidence, allocation and residual are separate checks."}
+                </p>
+                <Button
+                  variant="link"
+                  className="mt-2 px-0 text-sm font-normal text-muted-foreground underline decoration-border-control underline-offset-4"
+                  onClick={() =>
+                    openDrawer({
+                      type: "controls",
+                      kind: kind as "release" | "settlement",
+                    })
+                  }
+                >
+                  See {kind === "release" ? "release" : "settlement"} controls
+                </Button>
+              </div>
+            );
+          })}
         </div>
       </div>
     </OverviewSection>

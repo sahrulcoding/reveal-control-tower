@@ -1,50 +1,36 @@
 import { ArrowRight } from "lucide-react";
-import type { OverviewFixture } from "@/lib/demo/types";
-import type { PipelineStage } from "@/lib/domain/status";
+import type { Snapshot } from "@/lib/demo/contracts";
+import { useDemo } from "@/components/demo/demo-provider";
 import { OverviewSection, labelClass } from "./overview-section";
-
-const stages: { id: PipelineStage; label: string }[] = [
-  { id: "received", label: "Received" },
-  { id: "standardized", label: "Standardized" },
-  { id: "validated", label: "Validated" },
-  { id: "reconciled", label: "Reconciled" },
-  { id: "cleared", label: "Ready" },
-];
-
-export function ProcessControl({ fixture }: { fixture: OverviewFixture }) {
-  const premium = fixture.pipeline.find(
-    (stock) => stock.dataset === "premium",
-  )!;
-  const held = premium.buckets.find((bucket) => bucket.stage === "on_hold")!;
-  const claims = fixture.pipeline.find((stock) => stock.dataset === "claims")!;
-  const heldClaims = claims.buckets.find(
-    (bucket) => bucket.stage === "on_hold",
-  )!;
+export function ProcessControl({ snapshot }: { snapshot: Snapshot }) {
+  const { openDrawer } = useDemo();
+  const pipeline = snapshot.pipeline[0];
   return (
     <OverviewSection
       id="process-control"
       number="02"
       title="Process control"
-      aside={`${premium.uniqueIncludedRecords} premium records · current stock`}
+      aside={`${pipeline.included} premium records · current stock`}
     >
       <ol className="grid grid-cols-1 border-y border-border bg-card sm:grid-cols-5">
-        {stages.map((stage, index) => {
-          const count = premium.buckets.find(
-            (bucket) => bucket.stage === stage.id,
-          )!.count;
-          const blocked = held.count > 0 && held.holdOrigin === stage.id;
-          return (
-            <li
-              key={stage.id}
-              className={`relative border-b border-border p-4 last:border-b-0 sm:border-r sm:border-b-0 sm:last:border-r-0 ${blocked ? "bg-status-danger-bg" : ""}`}
+        {pipeline.stages.map((stage, index) => (
+          <li
+            key={stage.id}
+            className={`border-b border-border last:border-b-0 sm:border-r sm:border-b-0 sm:last:border-r-0 ${stage.heldCount ? "bg-status-danger-bg" : ""}`}
+          >
+            <button
+              type="button"
+              className="w-full cursor-pointer p-4 text-left hover:bg-secondary/40"
+              onClick={() => openDrawer({ type: "stage", id: stage.id })}
+              aria-label={`Inspect ${stage.label} stage`}
             >
               <div className="flex items-center justify-between gap-2">
                 <p
-                  className={`${labelClass} ${blocked ? "text-status-danger" : ""}`}
+                  className={`${labelClass} ${stage.heldCount ? "text-status-danger" : ""}`}
                 >
                   {stage.label}
                 </p>
-                {index < stages.length - 1 && (
+                {index < pipeline.stages.length - 1 && (
                   <ArrowRight
                     aria-hidden
                     className="size-3.5 rotate-90 text-muted-foreground sm:rotate-0"
@@ -52,42 +38,35 @@ export function ProcessControl({ fixture }: { fixture: OverviewFixture }) {
                 )}
               </div>
               <p className="mt-3 text-[28px] leading-8 font-medium tabular-nums">
-                {count}
+                {stage.count}
               </p>
               <p className="mt-2 text-xs leading-5 text-muted-foreground">
-                {blocked ? (
+                {stage.heldCount ? (
                   <span className="font-semibold text-status-danger">
-                    + {held.count} on hold here
+                    + {stage.heldCount} on hold here
                   </span>
                 ) : (
-                  "Currently at this stage"
+                  "Inspect current records"
                 )}
               </p>
-            </li>
-          );
-        })}
+            </button>
+          </li>
+        ))}
       </ol>
       <div className="mt-3 grid gap-3 text-sm leading-6 lg:grid-cols-2">
         <p>
-          <span className="font-medium">
-            {held.count} premium record requires correction
-          </span>
-          <span className="text-muted-foreground">
-            {" "}
-            before the controlled statement can be released.
-          </span>
+          {snapshot.blockingCount
+            ? `${snapshot.blockingCount} premium record requires controlled correction before release.`
+            : "No premium record is on hold. The next stage depends on reconciliation and sign-off."}
         </p>
         <p className="text-muted-foreground">
-          Separate claims dataset: {heldClaims.count}/
-          {claims.uniqueIncludedRecords} record on hold at Standardization,
-          awaiting human review.
+          Separate claim dataset: {snapshot.claim.reviewStatus.toLowerCase()}.
+          Recording review does not approve a claim.
         </p>
       </div>
       <p className="mt-2 text-xs leading-5 text-muted-foreground">
-        Counts are mutually exclusive current positions, not cumulative
-        throughput. Held premium records are shown separately from the{" "}
-        {premium.buckets.find((bucket) => bucket.stage === "validated")!.count}{" "}
-        at Validated; no record is Ready.
+        Mutually exclusive current positions, not a conversion funnel or
+        cumulative completion. Click a stage to inspect its records.
       </p>
     </OverviewSection>
   );

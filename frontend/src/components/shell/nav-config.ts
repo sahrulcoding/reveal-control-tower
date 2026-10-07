@@ -10,14 +10,18 @@ import {
 } from "lucide-react";
 
 export type NavGroupId =
-  | "control"
-  | "data-operations"
-  | "financial-risk"
-  | "evidence";
+  "control" | "data-operations" | "financial-risk" | "evidence";
 
 export type NavItem = {
   title: string;
-  href?: "/overview";
+  href?:
+    | "/overview"
+    | "/data-intake"
+    | "/data-quality"
+    | "/validation"
+    | "/reconciliation"
+    | "/claims-review"
+    | "/audit-trail";
   icon: LucideIcon;
   planned: boolean;
   plannedReason: string | null;
@@ -49,21 +53,24 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         title: "Data Intake",
+        href: "/data-intake",
         icon: Upload,
-        planned: true,
-        plannedReason: "Intake is not built in this iteration",
+        planned: false,
+        plannedReason: null,
       },
       {
         title: "Data Quality",
+        href: "/data-quality",
         icon: BarChart3,
-        planned: true,
-        plannedReason: "Data Quality is not built in this iteration",
+        planned: false,
+        plannedReason: null,
       },
       {
         title: "Validation",
+        href: "/validation",
         icon: ListChecks,
-        planned: true,
-        plannedReason: "Validation is not built in this iteration",
+        planned: false,
+        plannedReason: null,
       },
     ],
   },
@@ -73,15 +80,17 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         title: "Reconciliation",
+        href: "/reconciliation",
         icon: Scale,
-        planned: true,
-        plannedReason: "Reconciliation is not built in this iteration",
+        planned: false,
+        plannedReason: null,
       },
       {
         title: "Claims Review",
+        href: "/claims-review",
         icon: ClipboardList,
-        planned: true,
-        plannedReason: "Claims Review is not built in this iteration",
+        planned: false,
+        plannedReason: null,
       },
     ],
   },
@@ -91,9 +100,10 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         title: "Audit Trail",
+        href: "/audit-trail",
         icon: History,
-        planned: true,
-        plannedReason: "Audit Trail is not built in this iteration",
+        planned: false,
+        plannedReason: null,
       },
     ],
   },

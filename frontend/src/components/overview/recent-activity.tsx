@@ -1,59 +1,51 @@
-import type { OverviewFixture } from "@/lib/demo/types";
-import { formatDisplayDate } from "@/lib/formatting/datetime";
+import { Button } from "@/components/ui/button";
+import type { Snapshot } from "@/lib/demo/contracts";
+import { formatDisplayTimestamp } from "@/lib/formatting/datetime";
+import { useDemo } from "@/components/demo/demo-provider";
 import { OverviewSection } from "./overview-section";
-
-const timeFormatter = new Intl.DateTimeFormat("en-GB", {
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-  timeZone: "Asia/Jakarta",
-});
-
-export function RecentActivity({ fixture }: { fixture: OverviewFixture }) {
-  const events = [...fixture.recentActivity].sort(
-    (a, b) => Date.parse(b.at) - Date.parse(a.at),
-  );
+export function RecentActivity({ snapshot }: { snapshot: Snapshot }) {
+  const { openDrawer } = useDemo();
+  const events = snapshot.audit.slice(-5).reverse();
   return (
     <OverviewSection
       id="recent-activity"
       number="07"
       title="Recent activity"
-      aside="DEMO activity · newest first"
+      aside="DEMO activity · newest action first"
     >
       <ol className="border-y border-border bg-card px-5 md:px-6">
         {events.map((event) => (
           <li
             key={event.id}
-            className="grid grid-cols-[72px_1fr] gap-4 border-b border-border py-5 last:border-b-0 md:grid-cols-[100px_1fr_140px]"
+            className="grid grid-cols-1 gap-3 border-b border-border py-4 last:border-b-0 md:grid-cols-[160px_1fr_160px]"
           >
             <time
-              dateTime={event.at}
-              className="text-sm font-medium tabular-nums"
+              dateTime={event.timestamp}
+              className="text-xs leading-6 font-medium tabular-nums"
             >
-              {timeFormatter.format(new Date(event.at))}
-              <span className="ml-1 text-xs font-normal text-muted-foreground">
-                WIB
-              </span>
+              {formatDisplayTimestamp(event.timestamp)}
             </time>
-            <div className="relative border-l border-border pl-4">
-              <span
-                className="absolute top-1.5 -left-[3px] size-[5px] rounded-full bg-border-control"
-                aria-hidden
-              />
-              <p className="text-sm leading-6 font-medium">{event.summary}</p>
+            <div className="border-l border-border pl-4">
+              <Button
+                variant="link"
+                className="h-auto justify-start px-0 text-left text-sm leading-6 font-medium whitespace-normal text-foreground"
+                onClick={() => openDrawer({ type: "audit", id: event.id })}
+              >
+                {event.action}
+              </Button>
               <p className="mt-1 text-xs text-muted-foreground">
-                {formatDisplayDate(event.at)} · {fixture.provenance.runId}
+                {event.entity} · {event.runId}
               </p>
             </div>
-            <p className="col-start-2 text-xs text-muted-foreground md:col-start-auto md:text-right">
+            <p className="text-xs leading-6 text-muted-foreground md:text-right">
               {event.actor}
             </p>
           </li>
         ))}
       </ol>
       <p className="mt-3 text-xs leading-5 text-muted-foreground">
-        Fixed synthetic events. No real employee action or live audit feed is
-        represented.
+        Events use the visible demo clock. Details retain the actual action
+        timestamp; seed events are marked synthetic.
       </p>
     </OverviewSection>
   );

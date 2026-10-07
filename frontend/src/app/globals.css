@@ -145,6 +145,7 @@
   [data-slot="sidebar-menu-button"],
   [data-slot="sidebar-trigger"],
   #main-content summary,
+  #main-content select,
   [data-slot="button"] { min-height: 44px; }
   [data-slot="sidebar-trigger"] { min-width: 44px; }
 }

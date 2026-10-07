@@ -3,8 +3,8 @@
 This shell specification supersedes the original dark/cyan styling in
 `UI_UX_MASTER_SPEC.md` (D, G and related visual examples). The master specification's
 accounting, evidence, data-mode and future-module contracts remain applicable.
-Overview Pass 2 extends the approved shell with a read-only synthetic account workspace.
-It does not execute business controls, approvals or release workflows.
+A connected functional synthetic demo extends the approved visual system.
+All workflow actions are explicitly marked demo and do not affect real accounts.
 
 ## Visual system
 
@@ -38,36 +38,23 @@ It does not execute business controls, approvals or release workflows.
 - Reusable `SectionHeading`: red number, compact uppercase h2, thin neutral rule,
   optional contextual aside. Section numbers are structure, not severity.
 
-## Overview Pass 2 boundary
+## Functional demo boundary
 
-Seven numbered sections follow the analyst decision sequence: account readiness,
-process control, exception command center, financial control, claims attention,
-decision evidence and recent activity. Surfaces are flat and divided; readiness
-uses an asymmetric 8/4 desktop grid with a clear operational state.
+The approved seven-section Overview now renders an authoritative FastAPI snapshot.
+All six sidebar modules are enabled and share the same session. The visual system,
+header, numbering, spacing, scope state and health footer stay consistent.
 
-All operational data comes from `overview-fixture.ts`. Statement release satisfies
-2 of 6 existing gates; settlement satisfies 0 of 5 and is not started. Pipeline
-counts are mutually exclusive stock: two premium records at Validated, one held
-at Validation, and one separate claim held at Standardization.
+Premium correction, claim review acknowledgement, reconciliation review, analyst
+sign-off, release, bank-scenario advance and allocation are explicit demo actions.
+The backend derives financial amounts, gates, processing stock and audit events.
+There are no independently hard-coded operational figures in React. Shared sheets
+expose source/rule/calculation evidence and eligible actions; original values stay
+intact. Reset starts a new canonical run while retaining the session history.
 
-Integer financial totals: source premium 600,000 to expected 620,000; commission
-75,000 to 77,500; recognized claim 100,000 unchanged; draft net 425,000 to expected
-442,500. Net effect +17,500 is conditional, not approved/released/cash/profit.
-Demo rate and commission basis are invented assumptions from master-spec O.4.
-
-The read-only premium exception sheet shows original/expected values, difference,
-synthetic row locator, demo rule, review state and fixed activity context.
-Supporting disclosures show gates, claim dates and synthetic record references.
-Unknown scopes hide operational panels. Original evidence files are not imported;
-references are fixture locators. Exception ownership is unassigned and no human
-review has completed. Claim contestability is an amber review flag, not fraud or
-rejection; required claim approval remains pending.
-
-Reported A/E 112% appears separately as CASE BASELINE (case PDF S1 p.4), never as
-an account-level demo metric. Controlled A/E is not calculated: exposure/mortality
-basis is unavailable. Existing events remain 09:15/09:16 WIB; no later correction,
-approval or statement issue is fabricated. All future modules stay Planned.
-No business engine, imported-file lineage, actuarial analysis or live audit feed.
+See `docs/FUNCTIONAL_DEMO.md` for API contracts, CASE RULE versus DEMO RULE, exact
+financial invariants and limitations. The product is a functional competition
+prototype, not a production accounting/claims platform. CASE BASELINE remains
+separate and controlled A/E remains unavailable.
 
 ## Accessibility and responsive behavior
 
