@@ -3,7 +3,8 @@
 This shell specification supersedes the original dark/cyan styling in
 `UI_UX_MASTER_SPEC.md` (D, G and related visual examples). The master specification's
 accounting, evidence, data-mode and future-module contracts remain applicable.
-This iteration is a visual shell preview, not a completed Overview or business engine.
+Overview Pass 2 extends the approved shell with a read-only synthetic account workspace.
+It does not execute business controls, approvals or release workflows.
 
 ## Visual system
 
@@ -37,12 +38,36 @@ This iteration is a visual shell preview, not a completed Overview or business e
 - Reusable `SectionHeading`: red number, compact uppercase h2, thin neutral rule,
   optional contextual aside. Section numbers are structure, not severity.
 
-## Preview boundary
+## Overview Pass 2 boundary
 
-Account readiness shows reference account metadata and planned control areas.
-Process control shows only future workspace descriptions. No live release status,
-claims engine, reconciliation, financial KPI, audit engine or output action is
-implemented. Existing fixture/domain contracts and FastAPI endpoints are retained.
+Seven numbered sections follow the analyst decision sequence: account readiness,
+process control, exception command center, financial control, claims attention,
+decision evidence and recent activity. Surfaces are flat and divided; readiness
+uses an asymmetric 8/4 desktop grid with a clear operational state.
+
+All operational data comes from `overview-fixture.ts`. Statement release satisfies
+2 of 6 existing gates; settlement satisfies 0 of 5 and is not started. Pipeline
+counts are mutually exclusive stock: two premium records at Validated, one held
+at Validation, and one separate claim held at Standardization.
+
+Integer financial totals: source premium 600,000 to expected 620,000; commission
+75,000 to 77,500; recognized claim 100,000 unchanged; draft net 425,000 to expected
+442,500. Net effect +17,500 is conditional, not approved/released/cash/profit.
+Demo rate and commission basis are invented assumptions from master-spec O.4.
+
+The read-only premium exception sheet shows original/expected values, difference,
+synthetic row locator, demo rule, review state and fixed activity context.
+Supporting disclosures show gates, claim dates and synthetic record references.
+Unknown scopes hide operational panels. Original evidence files are not imported;
+references are fixture locators. Exception ownership is unassigned and no human
+review has completed. Claim contestability is an amber review flag, not fraud or
+rejection; required claim approval remains pending.
+
+Reported A/E 112% appears separately as CASE BASELINE (case PDF S1 p.4), never as
+an account-level demo metric. Controlled A/E is not calculated: exposure/mortality
+basis is unavailable. Existing events remain 09:15/09:16 WIB; no later correction,
+approval or statement issue is fabricated. All future modules stay Planned.
+No business engine, imported-file lineage, actuarial analysis or live audit feed.
 
 ## Accessibility and responsive behavior
 

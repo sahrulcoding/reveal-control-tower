@@ -8,6 +8,7 @@ export const caseBaseline = {
   items: [
     {
       id: "reported-ae",
+      reportedPercent: 112,
       wording: "Reported A/E rose from 103% to 112%",
       source: "S1 p.4",
     },

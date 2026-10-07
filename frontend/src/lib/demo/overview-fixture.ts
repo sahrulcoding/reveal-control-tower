@@ -33,6 +33,43 @@ export const overviewFixture: OverviewFixture = {
     },
   },
   scope: demoScope,
+  assessedAt: "2026-07-11T14:20:00+07:00",
+  premiumRecords: [
+    {
+      recordId: "SYN-POL-001",
+      sourcePremium: { amount: "100000", currency: IDR },
+      expectedPremium: { amount: "120000", currency: IDR },
+      sourceReference: "Demo premium bordereau · row 1 · standard_premium",
+    },
+    {
+      recordId: "SYN-POL-002",
+      sourcePremium: { amount: "200000", currency: IDR },
+      expectedPremium: { amount: "200000", currency: IDR },
+      sourceReference: "Demo premium bordereau · row 2 · standard_premium",
+    },
+    {
+      recordId: "SYN-POL-003",
+      sourcePremium: { amount: "300000", currency: IDR },
+      expectedPremium: { amount: "300000", currency: IDR },
+      sourceReference: "Demo premium bordereau · row 3 · standard_premium",
+    },
+  ],
+  financialBasis: {
+    sourceCommission: { amount: "75000", currency: IDR },
+    expectedCommission: { amount: "77500", currency: IDR },
+    recognizedClaim: { amount: "100000", currency: IDR },
+    commissionBasisPoints: 1250,
+    rule: {
+      id: "DEMO-PREM-01",
+      reinsuredAmount: { amount: "100000000", currency: IDR },
+      ratePerMille: "1.2",
+      periodFactor: "1.0",
+      rationale:
+        "Reinsured amount × demo rate per mille × full-period factor. Invented TL configuration for this synthetic account only; not an actual treaty rate.",
+    },
+  },
+  evidenceNote:
+    "Synthetic row references and demo rule basis are available. Original source files, exposure and mortality basis are not integrated.",
   releaseStatus: "blocked",
   releaseHeadline: "Statement release blocked",
   releaseReason: "1 blocking exception remains in this account",
@@ -66,6 +103,9 @@ export const overviewFixture: OverviewFixture = {
     {
       id: "DEMO-EX-01",
       accountId: "DEMO-ACCT-01",
+      recordId: "SYN-POL-001",
+      ruleId: "DEMO-PREM-01",
+      sourceReference: "Demo premium bordereau · row 1 · standard_premium",
       summary: "Standard premium differs from demo governed calculation",
       severity: "blocking",
       workflowState: "open",
@@ -165,6 +205,13 @@ export const overviewFixture: OverviewFixture = {
       claimId: "SYN-CLM-001",
       reason: "Event falls within the demo contestability window",
       claimedAmount: { amount: "100000", currency: IDR },
+      reviewStatus: "Awaiting human review",
+      responsibleRole: "Claims reviewer (demo role)",
+      evidenceStatus: "Demo dates available; supporting documents not imported",
+      sourceReference: "Demo claims bordereau · row 1 · SYN-CLM-001",
+      inceptionDate: "2025-07-01",
+      eventDate: "2026-06-10",
+      reportedDate: "2026-06-15",
       coverageNote:
         "Review flag only. Not a fraud finding and not an automatic reject.",
     },
@@ -174,17 +221,20 @@ export const overviewFixture: OverviewFixture = {
       metric: "Premium (this account)",
       reported: "IDR 600,000",
       controlled: "Not released",
-      differenceExplained: "IDR 20,000 blocking premium difference on SYN-POL-001",
+      differenceExplained:
+        "IDR 20,000 blocking premium difference on SYN-POL-001",
       remainingUncertainty: "Controlled net not issued until blockers clear",
       availabilityReason: null,
     },
     {
       metric: "A/E",
       reported: "Not in this synthetic run",
-      controlled: "Not calculated - exposure and mortality basis not integrated",
+      controlled:
+        "Not calculated - exposure and mortality basis not integrated",
       differenceExplained: "—",
       remainingUncertainty: "Actuarial basis is outside this demo fixture",
-      availabilityReason: "Not calculated - exposure and mortality basis not integrated",
+      availabilityReason:
+        "Not calculated - exposure and mortality basis not integrated",
     },
   ],
   recentActivity: [

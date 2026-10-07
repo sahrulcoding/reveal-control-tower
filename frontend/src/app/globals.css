@@ -144,6 +144,7 @@
   [data-slot="dropdown-menu-radio-item"],
   [data-slot="sidebar-menu-button"],
   [data-slot="sidebar-trigger"],
+  #main-content summary,
   [data-slot="button"] { min-height: 44px; }
   [data-slot="sidebar-trigger"] { min-width: 44px; }
 }

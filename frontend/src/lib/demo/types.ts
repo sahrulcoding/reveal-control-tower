@@ -39,6 +39,9 @@ export type PipelineStock = {
 export type DemoException = {
   id: string;
   accountId: string;
+  recordId: string;
+  ruleId: string;
+  sourceReference: string;
   summary: string;
   severity: ExceptionSeverity;
   workflowState: ExceptionWorkflowState;
@@ -72,6 +75,13 @@ export type DemoClaimAttention = {
   reason: string;
   claimedAmount: Money;
   coverageNote: string;
+  reviewStatus: string;
+  responsibleRole: string;
+  evidenceStatus: string;
+  sourceReference: string;
+  inceptionDate: string;
+  eventDate: string;
+  reportedDate: string;
 };
 
 export type DecisionEvidenceRow = {
@@ -90,9 +100,34 @@ export type DemoActivityEvent = {
   summary: string;
 };
 
+export type DemoPremiumRecord = {
+  recordId: string;
+  sourcePremium: Money;
+  expectedPremium: Money;
+  sourceReference: string;
+};
+
+export type DemoFinancialBasis = {
+  sourceCommission: Money;
+  expectedCommission: Money;
+  recognizedClaim: Money;
+  commissionBasisPoints: number;
+  rule: {
+    id: string;
+    reinsuredAmount: Money;
+    ratePerMille: string;
+    periodFactor: string;
+    rationale: string;
+  };
+};
+
 export type OverviewFixture = {
   provenance: DemoProvenance;
   scope: ScopeRef;
+  assessedAt: string;
+  premiumRecords: DemoPremiumRecord[];
+  financialBasis: DemoFinancialBasis;
+  evidenceNote: string;
   releaseStatus: ReleaseStatus;
   releaseHeadline: string;
   releaseReason: string;
