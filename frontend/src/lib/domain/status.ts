@@ -66,7 +66,7 @@ export function toneForBackendHealth(status: BackendHealthStatus): StatusTone {
     case "connected":
       return "success";
     case "unavailable":
-      return "danger";
+      return "neutral";
     case "unknown":
       return "neutral";
   }

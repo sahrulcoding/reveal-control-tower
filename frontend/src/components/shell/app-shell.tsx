@@ -26,10 +26,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           Skip to main content
         </a>
         <AppSidebar />
-        <SidebarInset className="bg-background">
+        <SidebarInset className="min-w-0 bg-background">
           <Suspense
             fallback={
-              <header className="flex min-h-14 items-center border-b border-sidebar-border px-6 text-sm text-muted-foreground">
+              <header className="flex min-h-[76px] items-center border-b border-border bg-card px-8 text-sm text-muted-foreground">
                 Loading scope…
               </header>
             }

@@ -3,11 +3,13 @@
 import { ChevronDown } from "lucide-react";
 
 import { useAccountScope } from "@/hooks/use-account-scope";
-import { demoScopeOptions, overviewFixture } from "@/lib/demo/overview-fixture";
+import { demoScopeOptions } from "@/lib/demo/overview-fixture";
+import { scopeToQuery } from "@/lib/domain/scope";
 import { buttonVariants } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
@@ -20,10 +22,12 @@ function ScopeMenu({
   label,
   value,
   options,
+  onValueChange,
 }: {
   label: string;
   value: string;
   options: readonly { id: string; label: string }[];
+  onValueChange: (value: string) => void;
 }) {
   const selected = options.find((option) => option.id === value)?.label ?? value;
 
@@ -31,28 +35,27 @@ function ScopeMenu({
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          buttonVariants({ variant: "outline", size: "sm" }),
-          "h-9 max-w-[220px] justify-between gap-2 border-border-control bg-card"
+          buttonVariants({ variant: "ghost", size: "sm" }),
+          "h-8 max-w-full min-w-0 justify-between gap-2 rounded-sm px-2 text-[13px] hover:bg-secondary"
         )}
-        aria-label={label}
+        aria-label={`${label}: ${selected}`}
       >
-        <span className="truncate">
-          <span className="mr-1.5 text-muted-foreground">{label}</span>
-          {selected}
-        </span>
-        <ChevronDown className="size-4 shrink-0 opacity-70" />
+        <span className="truncate">{selected}</span>
+        <ChevronDown className="size-3 shrink-0 text-muted-foreground" aria-hidden />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-56">
-        <DropdownMenuLabel>{label}</DropdownMenuLabel>
-        <DropdownMenuRadioGroup value={value}>
-          {options.map((option) => (
-            <DropdownMenuRadioItem key={option.id} value={option.id}>
-              {option.label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-        <p className="px-2 py-1.5 text-xs text-muted-foreground">
-          One synthetic account in this iteration.
+      <DropdownMenuContent align="start" className="w-56 rounded-sm border border-border shadow-sm">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>{label}</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={value} onValueChange={onValueChange}>
+            {options.map((option) => (
+              <DropdownMenuRadioItem key={option.id} value={option.id} className="min-h-9 rounded-sm px-2">
+                {option.label}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+        <p className="border-t border-border px-2 py-2 text-xs leading-5 text-muted-foreground">
+          One synthetic account is available.
         </p>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -60,43 +63,31 @@ function ScopeMenu({
 }
 
 export function AppHeader() {
-  const { query } = useAccountScope();
-  const scope = overviewFixture.scope;
+  const { query, setQuery, scope, isDemoAccountSelected } = useAccountScope();
 
   return (
-    <header className="sticky top-0 z-20 flex min-h-14 items-center gap-3 border-b border-sidebar-border bg-background px-3 md:px-6">
-      <SidebarTrigger className="shrink-0" aria-label="Toggle sidebar" />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">Control Tower</p>
-        <p className="truncate text-xs text-muted-foreground">
-          {scope.accountId} · {scope.cedantName}
-        </p>
+    <header className="sticky top-0 z-20 border-b border-border bg-card">
+      <div className="mx-auto flex min-h-[76px] w-full max-w-[1680px] flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 md:px-8">
+        <SidebarTrigger className="size-8 shrink-0 rounded-sm text-muted-foreground" aria-label="Toggle sidebar" />
+        <p className="text-xs font-semibold tracking-[0.12em] uppercase">Control Tower</p>
+        <span className="hidden h-6 w-px bg-border xl:block" aria-hidden />
+        <nav className="flex min-w-0 basis-full flex-wrap items-center gap-x-1 gap-y-1 sm:ml-11 sm:basis-auto xl:ml-0 xl:flex-1" aria-label="Account scope">
+          <ScopeMenu label="Cedant" value={query.cedant} options={demoScopeOptions.cedants} onValueChange={(cedant) => setQuery({ ...query, cedant })} />
+          <span className="text-muted-foreground" aria-hidden>·</span>
+          <ScopeMenu label="Treaty" value={query.treaty} options={demoScopeOptions.treaties} onValueChange={(treaty) => setQuery({ ...query, treaty })} />
+          <span className="text-muted-foreground" aria-hidden>·</span>
+          <ScopeMenu label="Currency" value={query.currency} options={demoScopeOptions.currencies} onValueChange={() => setQuery({ ...query, currency: "IDR" })} />
+          <div className="ml-auto border-l border-border pl-2">
+            <ScopeMenu label="Quarter" value={query.period} options={demoScopeOptions.periods} onValueChange={(period) => setQuery({ ...query, period })} />
+          </div>
+        </nav>
       </div>
-      <nav
-        className="flex flex-wrap items-center justify-end gap-2"
-        aria-label="Account scope"
-      >
-        <ScopeMenu
-          label="Cedant"
-          value={query.cedant}
-          options={demoScopeOptions.cedants}
-        />
-        <ScopeMenu
-          label="Quarter"
-          value={query.period}
-          options={demoScopeOptions.periods}
-        />
-        <ScopeMenu
-          label="Scope"
-          value={`${query.treaty}:${query.currency}`}
-          options={[
-            {
-              id: `${scope.treatyId}:${scope.currency}`,
-              label: `${scope.treatyName} · ${scope.currency}`,
-            },
-          ]}
-        />
-      </nav>
+      {!isDemoAccountSelected ? (
+        <div className="flex flex-wrap items-center gap-2 border-t border-border bg-secondary px-4 py-2 text-xs md:px-8" role="status">
+          <p>No demo account matches the requested scope. The preview below describes the demo reference account.</p>
+          <button type="button" className="font-medium text-primary underline underline-offset-4" onClick={() => setQuery(scopeToQuery(scope))}>Restore demo scope</button>
+        </div>
+      ) : null}
     </header>
   );
 }

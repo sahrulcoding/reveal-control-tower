@@ -1,3 +1,5 @@
+> **Current shell visual direction (8 Oct 2026):** the user-requested light editorial / REVEAL red direction supersedes dark/cyan styling in this original blueprint. See [docs/UI_SPEC.md](docs/UI_SPEC.md) for the implemented shell visual contract. Accounting, evidence and demo-data rules below remain applicable; future operational modules are not part of this redesign.
+
 # REVEAL UI/UX MASTER SPECIFICATION
 
 **Produk:** REVEAL Control Tower, bagian RE:TRUTH untuk Sentra Re  
