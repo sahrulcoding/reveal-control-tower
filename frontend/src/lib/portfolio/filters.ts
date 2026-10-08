@@ -65,7 +65,9 @@ export function displayOperation(text: string): string {
     .replaceAll("DEMO DATA — synthetic", "SYNTHETIC SANDBOX DATA")
     .replaceAll("TA Analyst — Demo", "TA Analyst · Sandbox")
     .replace(/^Demo (.)/, (_, first: string) => first.toUpperCase())
-    .replaceAll("demo statement", "sandbox statement")
+    .replaceAll("demo statement", "statement")
+    .replaceAll("demo sign-off", "sign-off")
+    .replaceAll("Demo analyst", "Analyst")
     .replaceAll("USER / DEMO ACTION", "USER ACTION · SANDBOX")
     .replaceAll("DEMO RULE", "SYNTHETIC SANDBOX DATA");
 }

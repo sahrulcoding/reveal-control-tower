@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { RefreshCw, RotateCcw } from "lucide-react";
+import { AccountLifecycle } from "@/components/workflow/account-lifecycle";
 import { PageHeading } from "@/components/shared/page-heading";
 import { Button } from "@/components/ui/button";
 import { displayOperation } from "@/lib/portfolio/filters";
@@ -45,18 +46,27 @@ export function DemoPage({
             >
               <RefreshCw aria-hidden /> Refresh
             </Button>
-            <Button
-              variant="outline"
-              disabled={!!pending || !snapshot || !activeAccount}
-              onClick={() =>
-                void perform(
-                  "/demo/reset",
-                  "Reset this cycle to its versioned synthetic fixture; retain imported source history and released versions in a new sandbox run.",
-                )
-              }
-            >
-              <RotateCcw aria-hidden /> Reset sandbox
-            </Button>
+            <details className="cycle-tools">
+              <summary>Cycle tools</summary>
+              <div>
+                <p className="mb-3 leading-5 text-muted-foreground">
+                  Restore the fixture for this quarter. Source, audit and
+                  released-version history remain retained in the session.
+                </p>
+                <Button
+                  variant="outline"
+                  disabled={!!pending || !snapshot || !activeAccount}
+                  onClick={() =>
+                    void perform(
+                      "/demo/reset",
+                      "Reset this cycle to its versioned synthetic fixture; retain imported source history and released versions in a new sandbox run.",
+                    )
+                  }
+                >
+                  <RotateCcw aria-hidden /> Reset sandbox
+                </Button>
+              </div>
+            </details>
           </div>
         }
       />
@@ -120,7 +130,10 @@ export function DemoPage({
             </p>
           </div>
         ) : snapshot ? (
-          children(snapshot)
+          <>
+            <AccountLifecycle snapshot={snapshot} />
+            {children(snapshot)}
+          </>
         ) : (
           <div className="border-y border-border bg-card p-6">
             <h2 className="text-lg font-medium">

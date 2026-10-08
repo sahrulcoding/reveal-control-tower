@@ -202,7 +202,7 @@ export function DemoDrawer() {
                       USER ACTION · SANDBOX — updates a controlled working
                       value, reruns the engines and records an audit event. Real
                       source correction and checker approval are outside this
-                      demo.
+                      sandbox.
                     </p>
                   </>
                 ) : (
@@ -280,7 +280,7 @@ export function DemoDrawer() {
                 {!source.available && (
                   <p className="text-sm leading-6 text-status-warning">
                     Future bank evidence is unavailable until you explicitly
-                    advance the demo scenario after statement release.
+                    advance the sandbox scenario after statement release.
                   </p>
                 )}
               </>

@@ -50,12 +50,16 @@ export function ReconciliationModule({ snapshot }: { snapshot: Snapshot }) {
         title="Reconciliation bridge"
         aside="CALCULATED RESULT · applied changes"
       >
+        <p className="mb-3 text-xs text-muted-foreground">
+          Read left to right: original basis → applied adjustments → controlled
+          amount. Inspect any component for its formula and source.
+        </p>
         <div className="ops-panel grid md:grid-cols-5">
           {steps.map((step, i) => (
             <button
               key={step.title}
               onClick={() => openDrawer({ type: "calculation", id: step.id })}
-              className={`cursor-pointer border-b border-border p-4 text-left hover:bg-secondary md:border-r md:border-b-0 md:last:border-r-0 ${i === 4 ? "bg-status-info-bg" : ""}`}
+              className={`cursor-pointer border-b border-border p-4 text-left hover:bg-secondary md:border-r md:border-b-0 md:last:border-r-0 ${i === 4 ? "bg-status-info-bg md:border-l-2 md:border-l-primary" : ""}`}
             >
               <p className="text-[11px] font-medium text-muted-foreground">
                 {i + 1}. {step.title}

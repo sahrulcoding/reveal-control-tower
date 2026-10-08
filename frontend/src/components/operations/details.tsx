@@ -1,4 +1,5 @@
 "use client";
+import { BrandLogo } from "@/components/shared/brand-lockup";
 import { useState } from "react";
 import Link from "next/link";
 import { Printer, ArrowLeft } from "lucide-react";
@@ -40,6 +41,13 @@ function StatementBody({ snapshot }: { snapshot: Snapshot }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <GateStatus status={snapshot.release.status} />
+          <span className="text-xs text-muted-foreground">
+            {snapshot.releasedVersions.length} released versions · current r
+            {snapshot.revision}
+          </span>
+        </div>
         <Link className="ops-link" href={portfolioHref("/statements")}>
           <ArrowLeft className="size-3" aria-hidden /> Statement register
         </Link>
@@ -68,9 +76,10 @@ function StatementBody({ snapshot }: { snapshot: Snapshot }) {
       <article id="statement-preview" className="ops-panel overflow-hidden">
         <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-primary p-6">
           <div>
-            <p className="text-xl font-semibold tracking-[.1em]">REVEAL</p>
+            <BrandLogo compact />
+            <p className="mt-2 text-sm font-semibold tracking-[.1em]">REVEAL</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Technical Accounting / RE:TRUTH
+              Technical Accounting Control Tower
             </p>
           </div>
           <div className="text-right">

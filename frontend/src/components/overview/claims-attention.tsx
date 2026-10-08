@@ -32,7 +32,7 @@ export function ClaimsAttention({ snapshot }: { snapshot: Snapshot }) {
             {formatIdr(claim.amount)}
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
-            Recognized reinsured claim · unchanged by demo review
+            Recognized reinsured claim · unchanged by review
           </p>
         </div>
         <div className="col-span-12 border-t border-border p-5 md:p-6 lg:col-span-7 lg:border-t-0 lg:border-l">

@@ -35,6 +35,10 @@ export function ValidationModule({ snapshot }: { snapshot: Snapshot }) {
       title="Validation rule queue"
       aside={`${snapshot.quality.validationPassed}/${snapshot.quality.validationEvaluated} rules passed`}
     >
+      <p className="mb-4 text-xs leading-5 text-muted-foreground">
+        Inspect a blocking record, verify the supplied rate basis, then apply a
+        controlled correction. The original input stays preserved.
+      </p>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <label className="grid gap-1 text-xs font-medium">
           Search records

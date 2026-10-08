@@ -38,7 +38,7 @@ export function AccountReadiness({ snapshot }: { snapshot: Snapshot }) {
                 : "Ready for analyst review"}
           </p>
           <h3
-            className={`mt-3 text-[38px] leading-[1.1] font-semibold tracking-[-0.04em] uppercase md:text-[44px] ${release.status === "blocked" ? "text-status-danger" : release.status === "released" || release.status === "ready_for_approval" ? "text-status-success" : "text-foreground"}`}
+            className={`mt-3 text-[30px] leading-[1.1] font-semibold tracking-[-0.04em] uppercase md:text-[36px] ${release.status === "blocked" ? "text-status-danger" : release.status === "released" || release.status === "ready_for_approval" ? "text-status-success" : "text-foreground"}`}
           >
             {headlines[release.status] ?? stateLabel(release.status)}
           </h3>
@@ -46,14 +46,14 @@ export function AccountReadiness({ snapshot }: { snapshot: Snapshot }) {
             {blocker
               ? `${snapshot.blockingCount} blocking exception prevents statement release.`
               : release.status === "released"
-                ? "The controlled demo statement is released. Settlement has separate controls."
+                ? "The controlled statement is released. Settlement has separate controls."
                 : release.satisfied === release.required
-                  ? "All release controls passed. You can record the demo release."
+                  ? "All release controls passed. You can record the release."
                   : "Premium validation passed. Complete the remaining review controls."}
           </p>
           <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
             {blocker
-              ? "Review the premium difference against the demo rate basis. Claim review and final sign-off also remain pending."
+              ? "Review the premium difference against the supplied rate basis. Claim review and final sign-off also remain pending."
               : "Review the checklist for the next eligible action. Bank evidence remains separate from statement release."}
           </p>
           <Button
@@ -103,7 +103,10 @@ export function AccountReadiness({ snapshot }: { snapshot: Snapshot }) {
                 "Data cutoff",
                 formatDisplayDate(snapshot.provenance.cutoffDate),
               ],
-              ["Responsible role", snapshot.responsibleRole],
+              [
+                "Responsible role",
+                snapshot.responsibleRole.replace(" — Demo", ""),
+              ],
               ["Last assessed", formatDisplayTimestamp(snapshot.assessedAt)],
             ].map(([label, value]) => (
               <div

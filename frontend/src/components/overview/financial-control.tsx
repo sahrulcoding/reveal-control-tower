@@ -100,7 +100,7 @@ export function FinancialControl({
       <p className="my-4 max-w-3xl text-sm leading-6 text-muted-foreground">
         A premium correction does not flow 1:1 into the statement: commission
         changes with the premium basis. Current controlled values update after
-        the demo correction; expected values are the rule-calculated target.
+        a controlled correction; expected values are the rule-calculated target.
       </p>
       <div className="border-y border-border">
         <Table>

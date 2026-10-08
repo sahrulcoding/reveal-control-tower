@@ -1,4 +1,5 @@
 "use client";
+import { GuidedEntry } from "@/components/workflow/guided-entry";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useDemo } from "@/components/demo/demo-provider";
@@ -22,10 +23,11 @@ export function AccountsDirectory() {
   return (
     <PortfolioPage
       title="Accounts"
-      description="Stable account identities, with separate quarterly accounting cycles."
+      description="Choose an account and quarter to review controls, resolve issues and release statements."
     >
       {(portfolio) => (
         <div className="space-y-7">
+          <GuidedEntry />
           <div className="flex flex-wrap justify-between gap-3 border-y border-border py-3 text-xs text-muted-foreground">
             <span>
               {portfolio.accounts.length} configured sandbox accounts ·{" "}
@@ -150,7 +152,8 @@ export function AccountsDirectory() {
                   ASSUMPTION · Two TL sandbox account references exercise
                   isolation. Their mapping to the named case cedants is
                   illustrative; no original treaty or account identity was
-                  imported. Both start from the same fixture.
+                  imported. Each cycle has versioned deterministic inputs;
+                  Bahtera Q2 2026 preserves the canonical scenario.
                 </p>
               </details>
             </OverviewSection>

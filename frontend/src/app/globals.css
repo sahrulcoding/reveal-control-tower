@@ -190,7 +190,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--card);
-  box-shadow: 0 1px 2px #17171704;
+  box-shadow: none;
 }
 .ops-label {
   font-size: 11px;
@@ -294,5 +294,222 @@
   }
   #statement-preview tr {
     break-inside: avoid;
+  }
+}
+
+/* The supplied 900x900 artwork is unchanged. This viewport trims only its
+   outer blank margin, retaining the full symbol and wordmark at native ratio. */
+.brand-asset {
+  position: relative;
+  display: inline-block;
+  width: 168px;
+  height: 93px;
+  overflow: hidden;
+  background: white;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+.brand-asset img {
+  position: absolute;
+  max-width: none;
+  width: 121.622%;
+  height: auto;
+  top: -60.976%;
+  left: -10.811%;
+}
+.brand-asset-compact {
+  width: 90px;
+  height: 50px;
+}
+[data-collapsible="icon"] .sidebar-brand .brand-asset {
+  width: 40px;
+  height: 23px;
+}
+.account-lifecycle {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-top: 2px solid var(--primary);
+  border-radius: 5px;
+  background: white;
+}
+.lifecycle-rail {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+.lifecycle-rail li {
+  min-width: 0;
+  border-right: 1px solid var(--border);
+}
+.lifecycle-rail li:last-child {
+  border-right: 0;
+}
+.lifecycle-step {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  height: 100%;
+  min-height: 116px;
+  padding: 14px 12px;
+  font-size: 11px;
+}
+.lifecycle-step:hover {
+  background: var(--secondary);
+}
+.lifecycle-step[aria-current="step"] {
+  background: var(--surface-selected);
+  box-shadow: inset 0 -2px var(--primary);
+}
+.lifecycle-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 23px;
+  height: 23px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  font-size: 10px;
+  color: var(--muted-foreground);
+}
+.lifecycle-state {
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+.lifecycle-completed .lifecycle-number {
+  color: var(--status-success);
+  border-color: #afd2be;
+  background: var(--status-success-bg);
+}
+.lifecycle-completed .lifecycle-state {
+  color: var(--status-success);
+}
+.lifecycle-blocked .lifecycle-state {
+  color: var(--status-danger);
+}
+.lifecycle-review-required .lifecycle-state {
+  color: var(--status-warning);
+}
+.lifecycle-in-progress .lifecycle-state {
+  color: var(--status-info);
+}
+.current-situation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px 28px;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  padding: 20px;
+}
+.current-situation > div {
+  grid-column: 1;
+  grid-row: 1;
+}
+.current-situation > dl {
+  grid-row: 2;
+}
+.current-situation > button,
+.current-situation > a {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+.guided-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--status-info);
+  background: white;
+  border-radius: 5px;
+}
+.cycle-tools {
+  position: relative;
+  font-size: 12px;
+}
+.cycle-tools > summary {
+  cursor: pointer;
+  list-style: none;
+  min-height: 36px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.cycle-tools > div {
+  position: absolute;
+  top: 44px;
+  right: 0;
+  width: 260px;
+  padding: 16px;
+  background: white;
+  border: 1px solid var(--border);
+  z-index: 10;
+  box-shadow: 0 4px 18px #1717170d;
+}
+@media (min-width: 1400px) {
+  .current-situation {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .current-situation > dl {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .current-situation > button,
+  .current-situation > a {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+@media (max-width: 1150px) {
+  .lifecycle-rail {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .lifecycle-rail li {
+    border-bottom: 1px solid var(--border);
+  }
+  .lifecycle-step {
+    min-height: 105px;
+  }
+}
+@media (max-width: 640px) {
+  .lifecycle-rail {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lifecycle-step {
+    min-height: 86px;
+    grid-template-columns: 23px 1fr;
+  }
+  .lifecycle-state {
+    grid-column: 2;
+  }
+  .account-lifecycle {
+    display: flex;
+    flex-direction: column;
+  }
+  .account-lifecycle > div:first-child {
+    order: -2;
+  }
+  .account-lifecycle > .current-situation {
+    order: -1;
+    border-top: 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .current-situation {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+  .current-situation > dl,
+  .current-situation > button,
+  .current-situation > a {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .guided-entry {
+    padding: 16px;
+  }
+}
+@media (pointer: coarse) {
+  .cycle-tools > summary {
+    min-height: 44px;
   }
 }

@@ -143,7 +143,9 @@ export function ControlChecklist({
         {summary.gates.map((gate) => (
           <li key={gate.id} className="py-4">
             <div className="flex justify-between gap-4">
-              <h3 className="text-sm font-semibold">{gate.label}</h3>
+              <h3 className="text-sm font-semibold">
+                {displayOperation(gate.label)}
+              </h3>
               <GateStatus status={gate.status} />
             </div>
             <details className="mt-2 text-xs text-muted-foreground">
@@ -178,7 +180,7 @@ export function ControlChecklist({
             onClick={() =>
               void perform(
                 "/demo/release",
-                "All demo release controls passed; record statement release.",
+                "All release controls passed; record statement release.",
               )
             }
             className="h-10 rounded-sm bg-foreground text-background hover:bg-foreground/85"

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { RefreshCw, ArrowUpRight, Search } from "lucide-react";
+import { GuidedEntry } from "@/components/workflow/guided-entry";
 import { useDemo } from "@/components/demo/demo-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -69,7 +70,7 @@ export function OperationsRegister({
         title={titles[kind]}
         description={
           kind === "work"
-            ? "Prioritized controls, evidence and next actions."
+            ? "Start with critical exceptions. Inspect the evidence, resolve the control, then return to this queue."
             : kind === "statements"
               ? "Quarterly statement register · controlled basis and release history."
               : "Receipt evidence, allocation and residual cash · all amounts in IDR."
@@ -84,6 +85,11 @@ export function OperationsRegister({
           </Button>
         }
       />
+      {kind === "work" && (
+        <div className="mt-5">
+          <GuidedEntry />
+        </div>
+      )}
       {registerError && (
         <p
           role="alert"

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { BrandLogo } from "@/components/shared/brand-lockup";
 import { UserRound } from "lucide-react";
 
 import { BackendHealthIndicator } from "@/components/shell/backend-health-indicator";
@@ -35,36 +36,31 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon" className="border-sidebar-border">
-      <SidebarHeader className="gap-0 px-5 pt-6 pb-5 group-data-[collapsible=icon]:px-4">
-        <div className="flex items-center gap-3">
-          <span
-            aria-hidden
-            className="flex size-8 shrink-0 items-center justify-center border border-primary font-semibold text-primary"
-          >
-            R<span className="text-xs">/</span>
-          </span>
-          <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-            <p className="text-xl leading-6 font-semibold tracking-[-0.04em]">
+      <SidebarHeader className="gap-0 px-5 pt-4 pb-4 group-data-[collapsible=icon]:px-3">
+        <Link
+          href={portfolioHref()}
+          aria-label="IndonesiaRe — REVEAL home"
+          onClick={() => {
+            if (isMobile) setOpenMobile(false);
+          }}
+          className="sidebar-brand"
+        >
+          <BrandLogo />
+          <div className="mt-2 group-data-[collapsible=icon]:hidden">
+            <p className="text-base font-semibold tracking-tight">
               REVEAL<span className="text-primary">.</span>
             </p>
-            <p className="mt-1 text-xs leading-4 text-muted-foreground">
-              Technical Accounting
+            <p className="mt-1 text-[11px] leading-4 text-muted-foreground">
+              Technical Accounting Control Tower
             </p>
           </div>
-        </div>
-        <div className="mt-4 flex items-center gap-3 group-data-[collapsible=icon]:mt-3">
-          <span className="h-px flex-1 bg-primary" aria-hidden />
-          <p className="text-xs tracking-wide text-muted-foreground group-data-[collapsible=icon]:hidden">
-            RE:TRUTH
-          </p>
-        </div>
+        </Link>
+        <span className="mt-4 h-px w-full bg-primary" aria-hidden />
       </SidebarHeader>
 
       <SidebarContent className="reveal-navigation px-2 pb-4">
         <nav aria-label="Main navigation">
-          {NAV_GROUPS.filter(
-            (group) => group.id !== "account-operations" || isAccountView,
-          ).map((group) => (
+          {NAV_GROUPS.map((group) => (
             <SidebarGroup key={group.id} className="py-2">
               <SidebarGroupLabel className="mb-1 text-xs leading-4 font-medium tracking-[0.04em] text-muted-foreground uppercase">
                 <span className="whitespace-normal! overflow-visible! text-clip! leading-4">
@@ -72,6 +68,14 @@ export function AppSidebar() {
                 </span>
               </SidebarGroupLabel>
               <SidebarGroupContent>
+                {group.id === "account-operations" && !isAccountView && (
+                  <Link
+                    href={portfolioHref("/accounts")}
+                    className="mb-2 block px-2 text-[11px] leading-5 text-muted-foreground underline underline-offset-4 group-data-[collapsible=icon]:hidden"
+                  >
+                    Choose an account to process
+                  </Link>
+                )}
                 <SidebarMenu>
                   {group.items.map((item) => {
                     const Icon = item.icon;
@@ -84,12 +88,28 @@ export function AppSidebar() {
                       : Boolean(
                           item.href &&
                           (pathname === item.href ||
-                            (["/statements", "/settlement"].includes(
+                            (["/statements", "/settlement", "/accounts"].includes(
                               item.href,
                             ) &&
                               pathname.startsWith(item.href + "/"))),
                         );
 
+                    if (item.view && !isAccountView) {
+                      return (
+                        <SidebarMenuItem key={item.title}>
+                          <SidebarMenuButton
+                            disabled
+                            aria-disabled="true"
+                            tooltip={`${item.title} · choose an account first`}
+                            title="Choose an account in Accounts to use this module"
+                            className="h-10 gap-2 text-[13px]"
+                          >
+                            <Icon />
+                            <span>{item.title}</span>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      );
+                    }
                     if (item.planned) {
                       return (
                         <SidebarMenuItem key={item.title}>
@@ -153,11 +173,11 @@ export function AppSidebar() {
         <div
           className="flex h-9 items-center gap-2 px-1 text-xs group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0"
           aria-label={`Sandbox role: ${DEMO_ROLE}`}
-          title="Role-level demo identity; no authentication or access control"
+          title="Responsible role; sandbox identity without production authentication"
         >
           <UserRound className="size-4 shrink-0" aria-hidden />
           <span className="truncate group-data-[collapsible=icon]:hidden">
-            Sandbox role · {DEMO_ROLE}
+            Role · {DEMO_ROLE}
           </span>
         </div>
       </SidebarFooter>

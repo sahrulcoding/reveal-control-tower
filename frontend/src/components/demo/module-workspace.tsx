@@ -9,7 +9,7 @@ import { AuditModule } from "./audit-module";
 const modules = {
   intake: {
     title: "Data Intake",
-    description: "A transparent source manifest for one synthetic account.",
+    description: "Review sources, preview a CSV and accept validated records.",
     View: IntakeModule,
   },
   quality: {
@@ -37,7 +37,7 @@ const modules = {
   },
   audit: {
     title: "Audit Trail",
-    description: "A traceable record of changes within this demo session.",
+    description: "Inspect account changes, evidence and before/after values.",
     View: AuditModule,
   },
 };

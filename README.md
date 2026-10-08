@@ -1,7 +1,10 @@
 # REVEAL Control Tower — portfolio operations sandbox
 
 A Next.js / Base UI frontend connected to one authoritative FastAPI calculation
-and control layer. The approved light editorial visual system is retained.
+and control layer. IndonesiaRe branding, a guided account lifecycle and the
+approved light editorial visual system are integrated. Read the
+[finalization review](docs/FINALIZATION_REVIEW.md) for navigation, workflow state
+definitions, checks and remaining sandbox limitations.
 Phase 1 supports a multi-account Technical Accounting sandbox, with explicit source coverage and preserved TL controls. Read [v2 architecture](docs/V2_FOUNDATION.md) and [source inventory](docs/SOURCE_INVENTORY.md).
 
 ## Run locally

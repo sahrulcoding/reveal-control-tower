@@ -14,8 +14,12 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "REVEAL Control Tower",
-    template: "%s · REVEAL Control Tower",
+    default: "IndonesiaRe · REVEAL — Technical Accounting Control Tower",
+    template: "%s · REVEAL · IndonesiaRe",
+  },
+  icons: {
+    icon: "/brand/indonesiare-logo.png",
+    apple: "/brand/indonesiare-logo.png",
   },
   description:
     "Technical accounting control tower for reinsurance data quality, reconciliation, and evidence.",

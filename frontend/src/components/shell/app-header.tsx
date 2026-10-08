@@ -1,4 +1,5 @@
 "use client";
+import { BrandLogo } from "@/components/shared/brand-lockup";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -27,15 +28,16 @@ export function AppHeader() {
             className="size-8 shrink-0 rounded-sm text-muted-foreground"
             aria-label="Toggle sidebar"
           />
-          <div>
-            <p className="text-xs font-semibold tracking-[0.13em] uppercase">
-              Control Tower
+          <BrandLogo compact />
+          <div className="border-l border-border pl-3">
+            <p className="text-xs font-semibold tracking-[0.1em] uppercase">
+              REVEAL
             </p>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              Technical Accounting
+            <p className="mt-1 max-w-[180px] text-[11px] leading-4 text-muted-foreground">
+              Technical Accounting Control Tower
             </p>
           </div>
-          <span className="ml-1 border border-violet-200 bg-violet-50 px-2 py-1 text-[10px] font-semibold tracking-[0.08em] text-violet-800">
+          <span className="ml-1 border border-border bg-secondary px-2 py-1 text-[10px] font-semibold tracking-[0.08em] text-muted-foreground">
             SANDBOX
           </span>
         </div>
@@ -69,7 +71,10 @@ export function AppHeader() {
                         catalog.cedants.find((c) => c.id === account.cedantId)
                           ?.name
                       }{" "}
-                      · {account.label}
+                      ·{" "}
+                      {catalog.businessLines.find(
+                        (b) => b.id === account.businessLineId,
+                      )?.name ?? account.label}
                     </option>
                   ))}
                 </select>

@@ -26,19 +26,12 @@ export type NavGroup = { id: string; label: string; items: NavItem[] };
 export const NAV_GROUPS: NavGroup[] = [
   {
     id: "control",
-    label: "Control center",
+    label: "Monitor",
     items: [
       {
         title: "Overview",
         href: "/overview",
         icon: Shield,
-        planned: false,
-        plannedReason: null,
-      },
-      {
-        title: "Accounts",
-        href: "/accounts",
-        icon: Building2,
         planned: false,
         plannedReason: null,
       },
@@ -49,11 +42,18 @@ export const NAV_GROUPS: NavGroup[] = [
         planned: false,
         plannedReason: null,
       },
+      {
+        title: "Accounts",
+        href: "/accounts",
+        icon: Building2,
+        planned: false,
+        plannedReason: null,
+      },
     ],
   },
   {
     id: "account-operations",
-    label: "Account operations",
+    label: "Process",
     items: [
       {
         title: "Data Intake",
@@ -77,13 +77,6 @@ export const NAV_GROUPS: NavGroup[] = [
         plannedReason: null,
       },
       {
-        title: "Reconciliation",
-        icon: Scale,
-        view: "reconciliation",
-        planned: false,
-        plannedReason: null,
-      },
-      {
         title: "Claims Review",
         icon: ClipboardList,
         view: "claims",
@@ -91,9 +84,9 @@ export const NAV_GROUPS: NavGroup[] = [
         plannedReason: null,
       },
       {
-        title: "Audit Trail",
-        icon: History,
-        view: "audit",
+        title: "Reconciliation",
+        icon: Scale,
+        view: "reconciliation",
         planned: false,
         plannedReason: null,
       },
@@ -101,7 +94,7 @@ export const NAV_GROUPS: NavGroup[] = [
   },
   {
     id: "financial",
-    label: "Financial operations",
+    label: "Output",
     items: [
       {
         title: "Statements",
@@ -123,6 +116,13 @@ export const NAV_GROUPS: NavGroup[] = [
     id: "evidence",
     label: "Evidence",
     items: [
+      {
+        title: "Audit Trail",
+        icon: History,
+        view: "audit",
+        planned: false,
+        plannedReason: null,
+      },
       {
         title: "Source Inventory",
         href: "/sources",

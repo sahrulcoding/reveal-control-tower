@@ -14,17 +14,7 @@ import { ValidationModule } from "@/components/demo/validation-module";
 import { ReconciliationModule } from "@/components/demo/reconciliation-module";
 import { ClaimsModule } from "@/components/demo/claims-module";
 import { AuditModule } from "@/components/demo/audit-module";
-import type { WorkspaceView } from "@/lib/portfolio/filters";
 
-const tabs: Array<[WorkspaceView, string]> = [
-  ["overview", "Cycle overview"],
-  ["intake", "Sources"],
-  ["quality", "Data quality"],
-  ["validation", "Validation"],
-  ["reconciliation", "Reconciliation"],
-  ["claims", "Claims"],
-  ["audit", "Audit"],
-];
 const modules = {
   intake: IntakeModule,
   quality: QualityModule,
@@ -35,10 +25,10 @@ const modules = {
 };
 
 export function AccountWorkspace() {
-  const { catalog, activeAccount, view, setView, period } = useDemo();
+  const { catalog, activeAccount, view, period } = useDemo();
   const cedant = catalog?.cedants.find((c) => c.id === activeAccount?.cedantId);
   const title = activeAccount
-    ? `${cedant?.name ?? "Account"} · ${activeAccount.label}`
+    ? `${cedant?.name ?? "Account"} · ${catalog?.businessLines.find((b) => b.id === activeAccount.businessLineId)?.name ?? activeAccount.label}`
     : "Account workspace";
   const View = view === "overview" ? null : modules[view];
   return (
@@ -48,21 +38,6 @@ export function AccountWorkspace() {
     >
       {(snapshot) => (
         <div>
-          <nav
-            aria-label="Account workspace views"
-            className="mb-7 flex flex-wrap gap-1 border-b border-border bg-card"
-          >
-            {tabs.map(([key, label]) => (
-              <button
-                key={key}
-                onClick={() => setView(key)}
-                aria-current={view === key ? "page" : undefined}
-                className={`min-h-10 cursor-pointer border-b-2 px-3 py-2 text-[13px] font-medium hover:bg-secondary ${view === key ? "border-primary text-foreground" : "border-transparent text-muted-foreground"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
           {View ? (
             <View snapshot={snapshot} />
           ) : (

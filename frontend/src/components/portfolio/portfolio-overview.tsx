@@ -1,4 +1,5 @@
 "use client";
+import { GuidedEntry } from "@/components/workflow/guided-entry";
 import Link from "next/link";
 import { PortfolioAnalytics } from "./portfolio-analytics";
 import {
@@ -177,6 +178,7 @@ function OverviewBody({ portfolio: p }: { portfolio: Portfolio }) {
   const f = p.financial;
   return (
     <div className="space-y-7">
+      <GuidedEntry />
       <div className="flex flex-wrap items-center justify-between gap-3 border-y border-border py-3 text-xs">
         <div className="flex flex-wrap gap-x-5 gap-y-2">
           <strong>{p.period.label}</strong>

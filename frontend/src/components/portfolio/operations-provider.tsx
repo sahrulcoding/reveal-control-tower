@@ -504,7 +504,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
             periodId === "all" ? "2026-Q2" : periodId,
             view,
             filters,
-          ),
+          ) + (search.get("guided") === "1" ? "&guided=1" : ""),
         portfolioHref: (path = "/overview") =>
           `${path}?${filterQuery({ ...filters, period: filters.period === "all" && !["/my-work", "/statements", "/settlement"].includes(path) ? "2026-Q2" : filters.period })}`,
       }}

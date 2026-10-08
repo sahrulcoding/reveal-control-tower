@@ -79,11 +79,16 @@ export function AuditModule({ snapshot }: { snapshot: Snapshot }) {
           </TableBody>
         </Table>
       </div>
-      <p className="mt-4 text-sm leading-6 text-muted-foreground">
-        Append-only within this in-memory sandbox session. Reset starts a new
-        canonical run and preserves history. Details show before/after, reason,
-        rule source and actual action time. Server restart clears all sessions.
-      </p>
+      <details className="mt-4 text-xs text-muted-foreground">
+        <summary className="cursor-pointer py-2">
+          Retention & timestamp basis
+        </summary>
+        <p className="mt-2 leading-5">
+          Append-only within this in-memory session. Reset preserves history in
+          a new run. Event details include before/after values, reason, source
+          and actual action time. Server restart clears sessions.
+        </p>
+      </details>
     </OverviewSection>
   );
 }
