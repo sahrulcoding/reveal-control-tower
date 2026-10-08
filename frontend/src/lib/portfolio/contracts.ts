@@ -9,7 +9,7 @@ export type Account = {
   businessLineId: string;
   treatyId: string;
   currency: 'IDR';
-  classification: 'CASE FACT' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
+  classification: 'CASE FACT' | 'CASE RULE' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
   evidence: string;
 };
 
@@ -19,7 +19,7 @@ export type AccountCycle = {
   periodId: string;
   datasetId: string;
   calculatorId: 'term-life-sandbox-v1';
-  classification: 'CASE FACT' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
+  classification: 'CASE FACT' | 'CASE RULE' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
   evidence: string;
 };
 
@@ -27,14 +27,14 @@ export type BusinessLine = {
   id: string;
   name: string;
   calculationSupported: boolean;
-  classification: 'CASE FACT' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
+  classification: 'CASE FACT' | 'CASE RULE' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
   reference: string;
 };
 
 export type Cedant = {
   id: string;
   name: string;
-  classification: 'CASE FACT' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
+  classification: 'CASE FACT' | 'CASE RULE' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
   reference: string;
 };
 
@@ -62,7 +62,7 @@ export type SourceRecord = {
   id: string;
   name: string;
   category: 'reference_document' | 'operational_source' | 'sandbox_fixture';
-  classification: 'CASE FACT' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
+  classification: 'CASE FACT' | 'CASE RULE' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
   bytesAccessible: boolean;
   inRepository: boolean;
   imported: boolean;
@@ -79,7 +79,7 @@ export type TreatyReference = {
   name: string;
   cedantId: string;
   businessLineId: string;
-  classification: 'CASE FACT' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
+  classification: 'CASE FACT' | 'CASE RULE' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
   evidence: string;
 };
 
@@ -121,7 +121,7 @@ export type Coverage = {
   accessibleOriginalGroups: number;
   describedOriginalGroups: number;
   actualAccountTotal: number | null;
-  classification: 'CASE FACT' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
+  classification: 'CASE FACT' | 'CASE RULE' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
   evidence: string;
 };
 
@@ -137,7 +137,7 @@ export type CycleSummary = {
   treatyName: string;
   periodId: string;
   periodLabel: string;
-  classification: 'CASE FACT' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
+  classification: 'CASE FACT' | 'CASE RULE' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
   currency: 'IDR';
   revision: number;
   assessedAt: string;
@@ -155,6 +155,17 @@ export type CycleSummary = {
   sourceAvailable: number;
   sourceRequired: number;
   draftStatement: string;
+  sourcePremium: string;
+  controlledPremium: string;
+  controlledCommission: string;
+  claim: string;
+  datasetId: string;
+  signedOffAt: string | null;
+  reconciliationReviewed: boolean;
+  bankReference: string;
+  bankReceiptDate: string | null;
+  allocated: string | null;
+  releasedVersionId: string | null;
   controlledStatement: string;
   expectedStatement: string;
   reconciliationDifference: string;
@@ -176,8 +187,8 @@ export type FinancialExposure = {
   unreleasedCycles: number;
   bankEvidencedCycles: number;
   currency: 'IDR';
-  classification: 'CASE FACT' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
-  sourceClassification: 'CASE FACT' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
+  classification: 'CASE FACT' | 'CASE RULE' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
+  sourceClassification: 'CASE FACT' | 'CASE RULE' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
   evidence: string;
 };
 
@@ -205,6 +216,18 @@ export type StatusCount = {
   denominator: number;
 };
 
+export type TrendObservation = {
+  periodId: string;
+  label: string;
+  sourcePremium: string | null;
+  controlledPremium: string | null;
+  expectedPremium: string | null;
+  observedCycles: number;
+  importedCycles: number;
+  syntheticCycles: number;
+  classification: 'CASE FACT' | 'CASE RULE' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
+};
+
 export type WorkItem = {
   id: string;
   accountId: string;
@@ -217,10 +240,20 @@ export type WorkItem = {
   view: 'validation' | 'claims' | 'reconciliation';
   difference: string | null;
   evidence: string;
-  classification: 'CASE FACT' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
+  priority: string;
+  category: string;
+  owner: string;
+  dueDate: string | null;
+  dueBasis: string;
+  ageDays: number;
+  ageBasis: string;
+  nextAction: string;
+  inspectionId: string | null;
+  classification: 'CASE FACT' | 'CASE RULE' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
 };
 
 export type Portfolio = {
+  trends: Array<TrendObservation>;
   filters: PortfolioFilters;
   period: ReportingPeriod;
   coverage: Coverage;
@@ -240,6 +273,6 @@ export type Portfolio = {
   comparisons: Array<Comparison>;
   periodCoverage: Array<PeriodCoverage>;
   availableTreaties: Array<TreatyReference>;
-  classification: 'CASE FACT' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
+  classification: 'CASE FACT' | 'CASE RULE' | 'IMPORTED DATA' | 'SYNTHETIC SANDBOX DATA' | 'CALCULATED RESULT' | 'ASSUMPTION' | 'DATA NOT AVAILABLE';
   provenance: string;
 };

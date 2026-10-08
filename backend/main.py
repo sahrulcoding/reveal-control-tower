@@ -3,7 +3,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from demo.routes import router as demo_router
 from portfolio.routes import router as portfolio_router
 
-app = FastAPI(title="REVEAL Control Tower API", version="0.3.0")
+from operations.routes import router as intake_router
+
+app = FastAPI(title="REVEAL Control Tower API", version="0.4.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -26,3 +28,5 @@ def health():
 
 app.include_router(demo_router)
 app.include_router(portfolio_router)
+
+app.include_router(intake_router)

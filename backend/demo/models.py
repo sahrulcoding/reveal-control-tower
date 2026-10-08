@@ -31,7 +31,9 @@ class Scope(Model):
 class Source(Model):
     account_id: str = "DEMO-ACCT-01"
     cycle_id: str = "DEMO-ACCT-01@2026-Q2"
-    classification: Literal["SYNTHETIC SANDBOX DATA"] = "SYNTHETIC SANDBOX DATA"
+    classification: Literal[
+        "SYNTHETIC SANDBOX DATA", "IMPORTED DATA", "CALCULATED RESULT"
+    ] = "SYNTHETIC SANDBOX DATA"
     id: str
     name: str
     kind: str
@@ -47,6 +49,9 @@ class Source(Model):
 class Record(Model):
     account_id: str = "DEMO-ACCT-01"
     cycle_id: str = "DEMO-ACCT-01@2026-Q2"
+    age: int | None = None
+    sex: str | None = None
+    classification: str = "SYNTHETIC SANDBOX DATA"
     id: str
     source_standard_premium: str
     extra_premium: str
@@ -106,6 +111,10 @@ class ControlSummary(Model):
 
 
 class Financial(Model):
+    applied_premium_effect: str = "0"
+    applied_commission_effect: str = "0"
+    claims_adjustment: str = "0"
+    bank_statement_difference: str | None = None
     source_premium: str
     expected_premium: str
     controlled_premium: str
@@ -209,7 +218,41 @@ class Provenance(Model):
     source_summary: str
 
 
+class StatementVersion(Model):
+    id: str
+    account_id: str
+    cycle_id: str
+    run_id: str
+    revision: int
+    released_at: str
+    source_hash: str
+    source_classification: str
+    financial: Financial
+    records: list[Record]
+    evidence: list[str]
+    label: str = "SANDBOX INTERNAL PREVIEW · not externally issued"
+
+
+class TimelineReference(Model):
+    category: str
+    days_after_cutoff: int
+    due_date: str
+    rule_classification: Literal["CASE RULE"] = "CASE RULE"
+    reference: str = "Case p.12 · quarterly accounting D+30 / D+45 / D+60"
+    convention: str = "ASSUMPTION · calendar days; working-day convention not verified"
+
+
 class Snapshot(Model):
+    dataset_id: str = "canonical-tl-synthetic-v1"
+    premium_classification: str = "SYNTHETIC SANDBOX DATA"
+    source_hash: str = ""
+    source_context: str = "Synthetic premium, claim, draft and bank scenario"
+    released_versions: list[StatementVersion] = []
+    bank_reference: str = "SYN-BANK-001"
+    bank_receipt_date: str | None = None
+    timelines: list[TimelineReference] = []
+    imports: list[dict[str, str | int | bool | None]] = []
+
     revision: int
     scope: Scope
     provenance: Provenance

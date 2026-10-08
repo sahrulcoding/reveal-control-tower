@@ -2,6 +2,7 @@
 
 from datetime import date
 from calendar import monthrange
+from operations.datasets import fixture
 from .models import (
     Account,
     AccountCycle,
@@ -67,7 +68,7 @@ ACCOUNTS = [
         cedant_id=cedant,
         business_line_id="term-life",
         treaty_id=treaty,
-        evidence="ASSUMPTION: demonstration account mapped to a case cedant. Canonical synthetic fixture reused for isolation; these amounts are not cedant metrics.",
+        evidence="ASSUMPTION: demonstration account mapped to a case cedant. Distinct versioned synthetic observations; these amounts are not original cedant metrics.",
     )
     for id, cedant, treaty in [
         ("DEMO-ACCT-01", "bahtera", "demo-tl"),
@@ -76,14 +77,15 @@ ACCOUNTS = [
 ]
 CYCLES = [
     AccountCycle(
-        id=f"{account.id}@2026-Q2",
+        id=f"{account.id}@{period.id}",
         account_id=account.id,
-        period_id="2026-Q2",
-        dataset_id="canonical-tl-synthetic-v1",
+        period_id=period.id,
+        dataset_id=fixture(account.id, period.id)["dataset_id"],
         calculator_id="term-life-sandbox-v1",
-        evidence="Canonical TL fixture, Q2 2026 only. Each account/cycle has isolated state and audit; identical starting values are intentional.",
+        evidence="Versioned deterministic TL sandbox observation. Input rates/ages are assumptions; not an original case statement. No historical release is assumed.",
     )
     for account in ACCOUNTS
+    for period in PERIODS
 ]
 SOURCES = [
     SourceRecord(
@@ -164,6 +166,17 @@ SOURCES = [
         ]
     ],
     SourceRecord(
+        id="tl-portfolio-fixtures",
+        name="Versioned TL portfolio inputs",
+        category="sandbox_fixture",
+        classification="SYNTHETIC SANDBOX DATA",
+        bytes_accessible=True,
+        in_repository=True,
+        file_name="backend/operations/datasets.py",
+        reference="tl-portfolio-v2.1 · deterministic formula, no random API",
+        evidence="Eleven distinct generated cycles plus the preserved canonical cycle. No original premium, rate or cash observations.",
+    ),
+    SourceRecord(
         id="canonical-tl-fixture",
         name="Canonical TL sandbox fixture",
         category="sandbox_fixture",
@@ -172,7 +185,7 @@ SOURCES = [
         in_repository=True,
         file_name="backend/demo/source_data.py",
         reference="Versioned backend fixture · original functional demo",
-        evidence="Three premium records, one recognized claim, synthetic statement and conditional bank receipt. Reused in two isolated sandbox cycles, never presented as imported cedant observations.",
+        evidence="Three premium records, one recognized claim, synthetic statement and conditional bank receipt. Preserved Bahtera Q2 2026 regression fixture, never an imported cedant observation.",
     ),
 ]
 
@@ -199,6 +212,7 @@ def catalog() -> Catalog:
         accounts=ACCOUNTS,
         cycles=CYCLES,
         sources=SOURCES,
+        historical_observations=len(CYCLES),
         source_coverage=source_coverage(),
     )
 
@@ -241,7 +255,7 @@ def validate_catalog(value: Catalog) -> None:
         seen.add((cycle.account_id, cycle.period_id))
         if (
             account.business_line_id != "term-life"
-            or cycle.dataset_id != "canonical-tl-synthetic-v1"
+            or cycle.dataset_id != fixture(account.id, cycle.period_id)["dataset_id"]
             or cycle.classification != "SYNTHETIC SANDBOX DATA"
             or account.classification != "SYNTHETIC SANDBOX DATA"
         ):

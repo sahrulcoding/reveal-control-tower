@@ -49,7 +49,12 @@ def read_account_audit(account_id: str, period: str, session: Session):
     "/accounts/{account_id}/cycles/{period}/actions/{name}", response_model=Snapshot
 )
 def execute_account_action(
-    account_id: str, period: str, name: str, request: ActionRequest, session: Session
+    account_id: str,
+    period: str,
+    name: str,
+    request: ActionRequest,
+    session: Session,
+    record_id: str | None = Query(None, alias="recordId"),
 ):
     if name not in {
         "reset",
@@ -65,5 +70,11 @@ def execute_account_action(
         raise HTTPException(404, "Unknown account workflow operation.")
     with LOCK:
         return apply_cycle_action(
-            session, account_id, period, name, request.expected_revision, request.reason
+            session,
+            account_id,
+            period,
+            name,
+            request.expected_revision,
+            request.reason,
+            record_id,
         )

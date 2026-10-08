@@ -49,7 +49,7 @@ class PortfolioTest(unittest.TestCase):
         self.assertEqual(
             (len(c.cedants), len(c.business_lines), len(c.periods)), (2, 4, 6)
         )
-        self.assertEqual((len(c.accounts), len(c.cycles)), (2, 2))
+        self.assertEqual((len(c.accounts), len(c.cycles)), (2, 12))
         self.assertIsNone(c.actual_account_total)
         self.assertTrue(
             all(a.classification == "SYNTHETIC SANDBOX DATA" for a in c.accounts)
@@ -149,20 +149,20 @@ class PortfolioTest(unittest.TestCase):
                 self.view(**{field: value})
 
     def test_no_data_is_not_zero_money_or_fabricated_history(self):
-        for period in catalog().periods[:-1]:
-            v = self.view(period=period.id)
-            self.assertEqual(v.coverage.accounts_without_cycle, 2)
+        for line in ["personal-accident", "credit-life", "individual-bancassurance"]:
+            v = self.view(business_line=line)
+            self.assertEqual(v.coverage.configured_accounts, 0)
             self.assertEqual(v.cycles, [])
             self.assertIsNone(v.financial.draft_statement)
             self.assertIsNone(v.financial.bank_received)
             self.assertEqual(v.work_queue, [])
         self.assertEqual(
-            [r.observed_cycles for r in self.view().period_coverage], [0, 0, 0, 0, 0, 2]
+            [r.observed_cycles for r in self.view().period_coverage], [2, 2, 2, 2, 2, 2]
         )
 
     def test_missing_cycle_cannot_mutate_or_create_state(self):
         before = copy.deepcopy(SESSIONS)
-        for account, period in [(A, "2025-Q1"), ("UNKNOWN", Q)]:
+        for account, period in [(A, "2027-Q1"), ("UNKNOWN", Q)]:
             with self.assertRaises(HTTPException):
                 apply_cycle_action(self.session, account, period, "correct", 0, "")
         self.assertEqual(SESSIONS, before)
@@ -172,18 +172,18 @@ class PortfolioTest(unittest.TestCase):
         f = v.financial
         self.assertEqual(
             (f.draft_statement, f.controlled_statement, f.expected_statement),
-            ("850000", "850000", "885000"),
+            ("774050", "774050", "791550"),
         )
-        self.assertEqual(f.expected_net_adjustment, "35000")
-        self.assertEqual(f.unresolved_difference, "35000")
+        self.assertEqual(f.expected_net_adjustment, "17500")
+        self.assertEqual(f.unresolved_difference, "17500")
         self.assertEqual(
             int(f.expected_statement) - int(f.draft_statement),
             int(f.expected_net_adjustment),
         )
         self.do("correct")
         v = self.view()
-        self.assertEqual(v.financial.controlled_statement, "867500")
-        self.assertEqual(v.financial.unresolved_difference, "17500")
+        self.assertEqual(v.financial.controlled_statement, "791550")
+        self.assertEqual(v.financial.unresolved_difference, "0")
         self.assertEqual(
             v.financial.controlled_statement,
             str(sum(int(c.controlled_statement) for c in v.cycles)),
@@ -200,7 +200,7 @@ class PortfolioTest(unittest.TestCase):
         self.assertTrue(
             all(e.account_id == A and e.cycle_id == f"{A}@{Q}" for e in changed.audit)
         )
-        self.do("claim-review", B)
+        self.do("validate", B)
         a = read_cycle(self.session, A, Q)
         reset = self.do("reset", B)
         self.assertEqual(read_cycle(self.session, A, Q), a)
@@ -225,17 +225,17 @@ class PortfolioTest(unittest.TestCase):
 
     def test_work_queue_and_processing_are_derived(self):
         v = self.view()
-        self.assertEqual(len(v.work_queue), 4)
-        self.assertEqual(v.blocking_records, 2)
+        self.assertEqual(len(v.work_queue), 3)
+        self.assertEqual(v.blocking_records, 1)
         self.assertEqual(
             sum(s.count + s.held_count for s in v.processing),
             v.included_premium_records,
         )
         self.do("correct")
         v = self.view()
-        self.assertEqual(v.blocking_records, 1)
+        self.assertEqual(v.blocking_records, 0)
         self.assertEqual(len(v.work_queue), 3)
-        self.assertEqual([r.count for r in v.release_statuses], [1, 1, 0, 0])
+        self.assertEqual([r.count for r in v.release_statuses], [0, 2, 0, 0])
 
     def test_partial_bank_coverage_does_not_imply_portfolio_settled(self):
         self.to_bank()
@@ -246,4 +246,4 @@ class PortfolioTest(unittest.TestCase):
         v = self.view()
         self.assertEqual(v.financial.bank_residual, "0")
         self.assertEqual([s.count for s in v.settlement_statuses], [1, 0, 0, 1])
-        self.assertEqual(v.financial.unreleased_statement, "425000")
+        self.assertEqual(v.financial.unreleased_statement, "349050")

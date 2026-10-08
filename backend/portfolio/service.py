@@ -1,6 +1,7 @@
 """Aggregate only registered observations; absent data produces null money and zero coverage."""
 
 from fastapi import HTTPException
+from datetime import date, datetime, timedelta
 from demo.models import Scope, Snapshot, Stage
 from demo.service import get_state, snapshot, action
 from .catalog import (
@@ -24,6 +25,7 @@ from .models import (
     PortfolioFilters,
     StatusCount,
     WorkItem,
+    TrendObservation,
 )
 
 
@@ -121,10 +123,18 @@ def read_cycle(session: str, account_id: str, period: str) -> Snapshot:
 
 
 def apply_cycle_action(
-    session: str, account_id: str, period: str, name: str, revision: int, reason: str
+    session: str,
+    account_id: str,
+    period: str,
+    name: str,
+    revision: int,
+    reason: str,
+    record_id: str | None = None,
 ) -> Snapshot:
     account, cycle = resolve_cycle(account_id, period)
-    value = action(get_state(session, account.id, cycle.id), name, revision, reason)
+    value = action(
+        get_state(session, account.id, cycle.id), name, revision, reason, record_id
+    )
     return contextual_snapshot(value, account, cycle)
 
 
@@ -132,7 +142,9 @@ def amount_sum(values: list[str]) -> str | None:
     return str(sum(int(value) for value in values)) if values else None
 
 
-def portfolio(session: str, filters: PortfolioFilters) -> Portfolio:
+def portfolio(
+    session: str, filters: PortfolioFilters, include_trends: bool = True
+) -> Portfolio:
     accounts = selected_accounts(filters)
     ids = {a.id for a in accounts}
     observations = [
@@ -158,7 +170,7 @@ def portfolio(session: str, filters: PortfolioFilters) -> Portfolio:
                 treaty_name=s.treaty_name,
                 period_id=s.period_id,
                 period_label=s.period_label,
-                classification=cycle.classification,
+                classification=value.premium_classification,
                 currency=s.currency,
                 revision=value.revision,
                 assessed_at=value.assessed_at,
@@ -176,6 +188,31 @@ def portfolio(session: str, filters: PortfolioFilters) -> Portfolio:
                 source_available=value.provenance.sources_available,
                 source_required=value.provenance.sources_required,
                 draft_statement=f.draft_statement,
+                source_premium=f.source_premium,
+                controlled_premium=f.controlled_premium,
+                controlled_commission=f.controlled_commission,
+                claim=f.claim,
+                dataset_id=value.dataset_id,
+                signed_off_at=next(
+                    (
+                        g.updated_at
+                        for g in value.release.gates
+                        if g.id == "analyst-sign-off" and g.status == "passed"
+                    ),
+                    None,
+                ),
+                reconciliation_reviewed=f.reconciliation_reviewed,
+                bank_reference=value.bank_reference,
+                bank_receipt_date=value.bank_receipt_date,
+                allocated=f.allocated,
+                released_version_id=next(
+                    (
+                        v.id
+                        for v in reversed(value.released_versions)
+                        if v.run_id == value.provenance.run_id
+                    ),
+                    None,
+                ),
                 controlled_statement=f.controlled_statement,
                 expected_statement=f.expected_statement,
                 reconciliation_difference=f.reconciliation_difference,
@@ -199,6 +236,8 @@ def portfolio(session: str, filters: PortfolioFilters) -> Portfolio:
                         view="validation",
                         difference=rule.difference,
                         evidence=rule.rule_source.reference,
+                        inspection_id=rule.id,
+                        classification=value.premium_classification,
                     )
                 )
         if value.claim.review_required:
@@ -249,6 +288,64 @@ def portfolio(session: str, filters: PortfolioFilters) -> Portfolio:
                     evidence="Settlement is separate from statement release.",
                 )
             )
+        if value.release.status == "review_required" and not value.blocking_count:
+            next_gate = next(
+                (
+                    g
+                    for g in value.release.gates
+                    if g.status != "passed" and g.id not in {"claims-review"}
+                ),
+                None,
+            )
+            if next_gate:
+                queue.append(
+                    WorkItem(
+                        id=f"{cycle.id}/{next_gate.id}",
+                        account_id=account.id,
+                        cycle_id=cycle.id,
+                        period_id=cycle.period_id,
+                        cedant_name=s.cedant_name,
+                        entity=account.id,
+                        title=next_gate.label,
+                        status="review_required",
+                        view="reconciliation",
+                        difference=f.reconciliation_difference,
+                        evidence="Eligible order remains enforced by cycle controls.",
+                    )
+                )
+    # Work age uses each cycle's simulation clock, never the wall clock.
+    for item in queue:
+        value = next(v for v in snapshots if v.scope.cycle_id == item.cycle_id)
+        state = get_state(session, item.account_id, item.cycle_id)
+        item.due_date = (
+            date.fromisoformat(state.cutoff)
+            + timedelta(days=60 if "settlement" in item.id else 45)
+        ).isoformat()
+        item.due_basis = f"CASE RULE D+{60 if 'settlement' in item.id else 45}; ASSUMPTION calendar days"
+        item.age_days = max(0, (state.clock.date() - state.observed_at.date()).days)
+        item.category = (
+            "Claims review"
+            if item.view == "claims"
+            else (
+                "Premium validation"
+                if item.view == "validation"
+                else (
+                    "Cash allocation"
+                    if "settlement" in item.id
+                    else "Statement controls"
+                )
+            )
+        )
+        item.priority = (
+            "Critical"
+            if item.status == "blocked"
+            else "High" if item.status == "attention" else "Normal"
+        )
+        item.next_action = (
+            "Inspect and correct"
+            if item.view == "validation"
+            else "Review claim" if item.view == "claims" else "Review controls"
+        )
     priority = {
         "blocked": 0,
         "attention": 1,
@@ -344,8 +441,12 @@ def portfolio(session: str, filters: PortfolioFilters) -> Portfolio:
         configured_accounts=len(accounts),
         observed_cycles=len(summaries),
         accounts_without_cycle=len(accounts) - len(summaries),
-        imported_cycles=0,
-        synthetic_cycles=len(summaries),
+        imported_cycles=sum(
+            v.premium_classification == "IMPORTED DATA" for v in snapshots
+        ),
+        synthetic_cycles=sum(
+            v.premium_classification != "IMPORTED DATA" for v in snapshots
+        ),
         covered_cedants=len({s.cedant_id for s in summaries}),
         selected_case_cedants=len(cedants),
         accessible_original_groups=source_coverage().original_groups_available,
@@ -361,20 +462,50 @@ def portfolio(session: str, filters: PortfolioFilters) -> Portfolio:
         )
     ]
     period_coverage = []
+    trends = []
     for period in PERIODS:
         rows = [c for c in CYCLES if c.account_id in ids and c.period_id == period.id]
+        historical = (
+            [read_cycle(session, c.account_id, c.period_id) for c in rows]
+            if include_trends
+            else []
+        )
+        imported = sum(
+            get_state(session, c.account_id, c.id).premium_classification
+            == "IMPORTED DATA"
+            for c in rows
+        )
+        trends.append(
+            TrendObservation(
+                period_id=period.id,
+                label=period.label,
+                source_premium=amount_sum(
+                    [v.financial.source_premium for v in historical]
+                ),
+                controlled_premium=amount_sum(
+                    [v.financial.controlled_premium for v in historical]
+                ),
+                expected_premium=amount_sum(
+                    [v.financial.expected_premium for v in historical]
+                ),
+                observed_cycles=len(rows),
+                imported_cycles=imported,
+                synthetic_cycles=len(rows) - imported,
+            )
+        )
         period_coverage.append(
             PeriodCoverage(
                 period_id=period.id,
                 label=period.label,
                 observed_cycles=len(rows),
-                imported_cycles=0,
-                synthetic_cycles=len(rows),
+                imported_cycles=imported,
+                synthetic_cycles=len(rows) - imported,
                 configured_accounts=len(accounts),
                 selected=period.id == filters.period,
             )
         )
     return Portfolio(
+        trends=trends,
         filters=filters,
         period=next(p for p in PERIODS if p.id == filters.period),
         coverage=coverage,

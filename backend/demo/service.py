@@ -1,4 +1,5 @@
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, date
+from copy import deepcopy
 from threading import RLock
 from fastapi import HTTPException
 from .calculations import calculate, expected_premium, contestability_window
@@ -16,6 +17,7 @@ from .models import (
     Snapshot,
     Source,
     Stage,
+    TimelineReference,
     ValidationResult,
 )
 from .source_data import (
@@ -37,17 +39,36 @@ SESSIONS: dict[str | tuple[str, str], DemoState] = {}
 def initial_state(
     account_id="DEMO-ACCT-01", cycle_id="DEMO-ACCT-01@2026-Q2"
 ) -> DemoState:
-    state = DemoState(account_id=account_id, cycle_id=cycle_id)
+    from operations.datasets import fixture
+
+    data = fixture(account_id, cycle_id.split("@", 1)[1])
+    state = DemoState(
+        account_id=account_id,
+        cycle_id=cycle_id,
+        records=deepcopy(data["records"]),
+        claim_basis=deepcopy(data["claim"]),
+        cutoff=data["cutoff"],
+        initial_clock=datetime.fromisoformat(data["clock"]),
+        clock=datetime.fromisoformat(data["clock"]),
+        observed_at=datetime.fromisoformat(data["observed_at"]),
+        source_received_at=datetime.fromisoformat(data["received_at"]),
+        bank_at=datetime.fromisoformat(data["bank_at"]),
+        expected_bank_amount=data["bank_amount"],
+        bank_reference=data["bank_reference"],
+        dataset_id=data["dataset_id"],
+        source_hash=data["source_hash"],
+    )
+
     for timestamp, action, entity in [
         (
-            "2026-07-11T09:15:00+07:00",
+            state.observed_at.isoformat(),
             "Validation identified a premium blocker",
-            "SYN-POL-001",
+            state.records[0]["id"],
         ),
         (
-            "2026-07-11T09:16:00+07:00",
+            (state.observed_at + timedelta(minutes=1)).isoformat(),
             "Claim flagged for contestability review",
-            "SYN-CLM-001",
+            state.claim_basis["id"],
         ),
     ]:
         state.events.append(
@@ -60,10 +81,35 @@ def initial_state(
                 timestamp=timestamp,
                 recorded_at=None,
                 actor="System",
-                action=action,
+                action=(
+                    action
+                    if account_id == "DEMO-ACCT-01" and cycle_id.endswith("2026-Q2")
+                    else (
+                        "Premium rules evaluated"
+                        if entity == state.records[0]["id"]
+                        else "Claim contestability window assessed"
+                    )
+                ),
                 entity=entity,
                 previous={},
-                current={"status": "review_required"},
+                current={
+                    "status": (
+                        (
+                            "blocked"
+                            if any(r.status == "blocked" for r in validation(state))
+                            else "passed"
+                        )
+                        if entity == state.records[0]["id"]
+                        else (
+                            "review_required"
+                            if contestability_window(
+                                state.claim_basis["inception"],
+                                state.claim_basis["event"],
+                            )[0]
+                            else "passed"
+                        )
+                    )
+                },
                 reason="Canonical synthetic scenario event, not a real employee action.",
                 source="DEMO DATA — synthetic",
                 demo_marker="DEMO DATA — synthetic",
@@ -90,7 +136,7 @@ def get_state(
 
 def validation(state: DemoState) -> list[ValidationResult]:
     results = []
-    for index, record in enumerate(RECORDS):
+    for index, record in enumerate(state.records):
         original = int(record["source_standard_premium"])
         controlled = state.overrides.get(record["id"], original)
         expected = expected_premium(record)
@@ -99,7 +145,7 @@ def validation(state: DemoState) -> list[ValidationResult]:
             ValidationResult(
                 id="DEMO-EX-01" if index == 0 else f"DEMO-VAL-{index+1:02d}",
                 rule_id="DEMO-PREM-01",
-                rule_name="Standard premium agrees with demo rate basis",
+                rule_name="Standard premium agrees with supplied TL rate basis",
                 severity="blocking",
                 record_id=record["id"],
                 source_value=str(original),
@@ -117,7 +163,17 @@ def validation(state: DemoState) -> list[ValidationResult]:
                     if difference
                     else "Controlled value agrees with the synthetic rate basis; original source retained."
                 ),
-                rule_source=RuleSource(**PREMIUM_RULE),
+                rule_source=RuleSource(
+                    **(
+                        dict(
+                            label="IMPORTED DATA — supplied rate parameters",
+                            reference=f"Accepted CSV · SHA256 {state.source_hash}",
+                            caveat="User-supplied rates are not verified original treaty/actuarial tables. Calculated in the TL pilot sandbox only.",
+                        )
+                        if state.active_import_id
+                        else PREMIUM_RULE
+                    )
+                ),
                 evidence=[
                     record["source_reference"],
                     "Synthetic reinsured amount, rate and full-period factor",
@@ -129,13 +185,28 @@ def validation(state: DemoState) -> list[ValidationResult]:
 
 
 def financial(state: DemoState):
-    return calculate(
-        RECORDS,
+    result = calculate(
+        state.records,
         state.overrides,
-        CLAIM_AMOUNT,
+        int(state.claim_basis["amount"]),
         state.bank_amount,
         state.allocation,
         bool(state.reconciliation_reviewed_at),
+    )
+    return result.model_copy(
+        update={
+            "applied_premium_effect": str(
+                int(result.controlled_premium) - int(result.source_premium)
+            ),
+            "applied_commission_effect": str(
+                int(result.source_commission) - int(result.controlled_commission)
+            ),
+            "bank_statement_difference": (
+                None
+                if result.bank_received is None or not state.released_at
+                else str(int(result.bank_received) - int(result.controlled_statement))
+            ),
+        }
     )
 
 
@@ -173,40 +244,55 @@ def sources_for(state: DemoState) -> list[Source]:
             available=available,
             required_for=purpose,
             mapping_status="mapped" if available else "not_available",
+            account_id=state.account_id,
+            cycle_id=state.cycle_id,
+            classification=(
+                state.premium_classification
+                if id == "premium"
+                else (
+                    "CALCULATED RESULT"
+                    if id == "statement"
+                    else "SYNTHETIC SANDBOX DATA"
+                )
+            ),
             record_count=count,
             available_at=at,
             reference=reference,
-            evidence="Synthetic source payload in the backend dataset; no original cedant file imported.",
+            evidence=(
+                "Uploaded CSV premium input; other source categories remain synthetic."
+                if state.active_import_id and id == "premium"
+                else "Versioned synthetic source; no original case annex imported."
+            ),
         )
         for id, name, kind, available, purpose, count, at, reference in [
             (
                 "premium",
                 "Premium bordereau",
                 "premium",
-                bool(RECORDS),
+                bool(state.records),
                 "release",
-                len(RECORDS),
-                "2026-07-10T09:00:00+07:00",
-                "Demo premium bordereau · SYN-POL-001/002/003",
+                len(state.records),
+                state.source_received_at.isoformat(),
+                f"{state.dataset_id} · {len(state.records)} premium rows · SHA256 {state.source_hash}",
             ),
             (
                 "claims",
                 "Claims register",
                 "claims",
-                CLAIM_AMOUNT is not None,
+                state.claim_basis["amount"] is not None,
                 "release",
                 1,
-                "2026-07-10T09:00:00+07:00",
-                "Demo claims bordereau · SYN-CLM-001",
+                state.source_received_at.isoformat(),
+                f"{state.dataset_id} · {state.claim_basis["id"]}",
             ),
             (
                 "statement",
                 "Draft statement",
                 "statement",
-                bool(RECORDS) and CLAIM_AMOUNT is not None,
+                bool(state.records) and state.claim_basis["amount"] is not None,
                 "release",
                 1,
-                "2026-07-10T09:00:00+07:00",
+                state.source_received_at.isoformat(),
                 "Demo draft RK · original source basis",
             ),
             (
@@ -216,8 +302,8 @@ def sources_for(state: DemoState) -> list[Source]:
                 state.bank_available,
                 "settlement",
                 1,
-                BANK_AT.isoformat(),
-                "SYN-BANK-001 · synthetic bank receipt",
+                state.bank_at.isoformat(),
+                f"{state.bank_reference} · synthetic bank receipt",
             ),
         ]
     ]
@@ -238,14 +324,14 @@ def controls(state: DemoState, results: list[ValidationResult], f):
         "source_reference",
     }
     mapping_passed = (
-        bool(RECORDS)
-        and all(mapped_fields.issubset(record) for record in RECORDS)
-        and CLAIM_AMOUNT is not None
+        bool(state.records)
+        and all(mapped_fields.issubset(record) for record in state.records)
+        and state.claim_basis["amount"] is not None
     )
     premium_passed = all(result.status == "passed" for result in results)
-    claim_passed = not contestability_window("2025-07-01", "2026-06-10")[0] or bool(
-        state.claim_reviewed_at
-    )
+    claim_passed = not contestability_window(
+        state.claim_basis["inception"], state.claim_basis["event"]
+    )[0] or bool(state.claim_reviewed_at)
     recon_passed = (
         bool(state.reconciliation_reviewed_at) and f.reconciliation_difference == "0"
     )
@@ -291,7 +377,7 @@ def controls(state: DemoState, results: list[ValidationResult], f):
             "blocked",
             "/demo/exceptions/DEMO-EX-01/apply-correction",
             not premium_passed,
-            ["DEMO-PREM-01 · three evaluated records"],
+            [f"TL-PREM-01 · {len(results)} evaluated records"],
         ),
         gate(
             state,
@@ -301,10 +387,10 @@ def controls(state: DemoState, results: list[ValidationResult], f):
             (
                 "Human demo review recorded; not automatic claim approval."
                 if claim_passed
-                else "SYN-CLM-001 requires a human review record."
+                else f"{state.claim_basis["id"]} requires a human review record."
             ),
             ["source-completeness"],
-            action="/demo/claims/SYN-CLM-001/review",
+            action=f"/demo/claims/{state.claim_basis["id"]}/review",
             eligible=True,
             evidence=["Contestability flag · claim dates"],
         ),
@@ -387,7 +473,7 @@ def controls(state: DemoState, results: list[ValidationResult], f):
             (
                 "Synthetic bank movement is now available."
                 if state.bank_available
-                else f"Bank receipt is dated {BANK_AT.isoformat()}, after the current demo snapshot."
+                else f"Bank receipt is dated {state.bank_at.isoformat()}, after the current demo snapshot."
             ),
             ["statement-released"],
             "not_started",
@@ -465,7 +551,7 @@ def snapshot(state: DemoState) -> Snapshot:
     results, f = validation(state), financial(state)
     release, settlement = controls(state, results, f)
     records = []
-    for record, result in zip(RECORDS, results):
+    for record, result in zip(state.records, results):
         stage = (
             "on_hold"
             if result.status == "blocked"
@@ -478,6 +564,9 @@ def snapshot(state: DemoState) -> Snapshot:
         records.append(
             Record(
                 **record,
+                account_id=state.account_id,
+                cycle_id=state.cycle_id,
+                classification=state.premium_classification,
                 controlled_standard_premium=result.controlled_value,
                 expected_standard_premium=result.expected_value,
                 stage=stage,
@@ -510,19 +599,27 @@ def snapshot(state: DemoState) -> Snapshot:
             )
         )
     sources = sources_for(state)
-    flagged, window_end = contestability_window("2025-07-01", "2026-06-10")
+    flagged, window_end = contestability_window(
+        state.claim_basis["inception"], state.claim_basis["event"]
+    )
     claim = Claim(
-        id="SYN-CLM-001",
-        amount=str(CLAIM_AMOUNT),
-        inception_date="2025-07-01",
-        event_date="2026-06-10",
-        reported_date="2026-06-15",
+        id=state.claim_basis["id"],
+        amount=state.claim_basis["amount"],
+        inception_date=state.claim_basis["inception"],
+        event_date=state.claim_basis["event"],
+        reported_date=state.claim_basis["reported"],
         signal="Contestability review" if flagged else "No contestability flag",
         contestability_end=window_end,
         review_required=flagged and not bool(state.claim_reviewed_at),
-        reason="Claim event falls within the 24-month contestability period stated in the case.",
+        reason=(
+            "Claim event falls within the 24-month contestability period stated in the case."
+            if flagged
+            else "Claim event is outside the case 24-month contestability window; no review flag."
+        ),
         review_status=(
-            "Review recorded" if state.claim_reviewed_at else "Review required"
+            "Review recorded"
+            if state.claim_reviewed_at
+            else "Review required" if flagged else "No review flag"
         ),
         reviewed_at=state.claim_reviewed_at,
         reviewed_by="TA Analyst — Demo" if state.claim_reviewed_at else None,
@@ -530,7 +627,7 @@ def snapshot(state: DemoState) -> Snapshot:
             "Demo inception/event/report dates",
             "Supporting claim documents are not imported; demo review acknowledges this limitation.",
         ],
-        source_reference="Demo claims bordereau · row 1 · SYN-CLM-001",
+        source_reference=f"{state.dataset_id} · claims row 1 · {state.claim_basis["id"]}",
         rule_source=RuleSource(
             label="CASE RULE — Contestability",
             reference="S1 p.12 item 16 · 24 calendar months from inception",
@@ -548,9 +645,19 @@ def snapshot(state: DemoState) -> Snapshot:
             formula="Σ (reinsured amount × demo rate per mille ÷ 1,000 × period factor) + extra premium",
             parameters=[
                 f"{r['id']}: IDR {int(r['reinsured_amount']):,} × {r['rate_per_mille']}‰ × {r['period_factor']}"
-                for r in RECORDS
+                for r in state.records
             ],
-            rule_source=RuleSource(**PREMIUM_RULE),
+            rule_source=RuleSource(
+                **(
+                    dict(
+                        label="IMPORTED DATA — supplied rate parameters",
+                        reference=f"Accepted CSV · SHA256 {state.source_hash}",
+                        caveat="User-supplied rates are not verified original treaty/actuarial tables. Calculated in the TL pilot sandbox only.",
+                    )
+                    if state.active_import_id
+                    else PREMIUM_RULE
+                )
+            ),
             result=f.expected_premium,
             financial_effect=f.premium_correction,
             evidence=[r.source_reference for r in records],
@@ -586,7 +693,7 @@ def snapshot(state: DemoState) -> Snapshot:
             rule_source=RuleSource(
                 label="DEMO RULE — synthetic",
                 reference="UI_UX_MASTER_SPEC.md O.4 · statement arithmetic",
-                caveat="Fixed TL scenario only; no taxes, profit commission, extra premium or other statement lines apply to the canonical demo.",
+                caveat="TL pilot arithmetic. No taxes, profit commission or facultative lines are supported; extra premium is included in premium and excluded from commission.",
             ),
             result=f.controlled_statement,
             financial_effect=f.net_adjustment,
@@ -598,11 +705,43 @@ def snapshot(state: DemoState) -> Snapshot:
     ]
     available = sum(source.available for source in sources)
     return Snapshot(
+        dataset_id=state.dataset_id,
+        premium_classification=state.premium_classification,
+        source_hash=state.source_hash,
+        source_context=(
+            "Uploaded premium input + synthetic claim/draft/bank context"
+            if state.active_import_id
+            else "Versioned synthetic TL fixture; rates and ages are assumptions"
+        ),
+        released_versions=deepcopy(state.released_versions),
+        bank_reference=state.bank_reference,
+        bank_receipt_date=(
+            state.bank_at.date().isoformat() if state.bank_available else None
+        ),
+        imports=[
+            {k: v for k, v in x.items() if k not in {"raw", "records", "mapping"}}
+            for x in state.imports
+        ],
+        timelines=[
+            TimelineReference(
+                category=category,
+                days_after_cutoff=days,
+                due_date=(
+                    date.fromisoformat(state.cutoff) + timedelta(days=days)
+                ).isoformat(),
+            )
+            for category, days in [
+                ("Bordereau", 30),
+                ("Statement", 45),
+                ("Settlement", 60),
+            ]
+        ],
         revision=state.revision,
         scope=Scope(account_id=state.account_id, cycle_id=state.cycle_id),
         provenance=Provenance(
             run_id=state.run_id,
             as_of=state.clock.isoformat(),
+            cutoff_date=state.cutoff,
             demo_clock=state.clock.isoformat(),
             sources_available=available,
             sources_required=len(sources),
@@ -636,7 +775,11 @@ def snapshot(state: DemoState) -> Snapshot:
 
 
 def action(
-    state: DemoState, name: str, expected_revision: int, reason: str = ""
+    state: DemoState,
+    name: str,
+    expected_revision: int,
+    reason: str = "",
+    record_id: str | None = None,
 ) -> Snapshot:
     if expected_revision != state.revision:
         raise HTTPException(
@@ -649,7 +792,18 @@ def action(
     entity, source, title = state.account_id, "DEMO CONTROL DESIGN", ""
     # Validate every prerequisite before touching state, time, revision or history.
     if name == "correct":
-        issue = next(result for result in results if result.id == "DEMO-EX-01")
+        if state.released_at:
+            raise HTTPException(
+                409,
+                "Released statement is frozen. Reset creates a new sandbox run; prior versions remain retained.",
+            )
+        issue = (
+            next((result for result in results if result.record_id == record_id), None)
+            if record_id
+            else next((r for r in results if r.status == "blocked"), None)
+        )
+        if issue is None:
+            raise HTTPException(409, "No matching unresolved premium exception.")
         if issue.status != "blocked":
             raise HTTPException(409, "This premium exception is already resolved.")
         previous = {
@@ -672,7 +826,11 @@ def action(
             raise HTTPException(409, "Demo claim review has already been recorded.")
         previous = {"review": "required"}
         current = {"review": "recorded", "adjudication": "not_approved"}
-        entity = "SYN-CLM-001"
+        if not contestability_window(
+            state.claim_basis["inception"], state.claim_basis["event"]
+        )[0]:
+            raise HTTPException(409, "This claim has no contestability review flag.")
+        entity = state.claim_basis["id"]
         title = "Demo claim review recorded"
     elif name == "recon-review":
         if not all(r.status == "passed" for r in results):
@@ -721,10 +879,10 @@ def action(
         previous = {"bankAvailable": False, "demoClock": state.clock.isoformat()}
         current = {
             "bankAvailable": True,
-            "bankReceived": str(BANK_AMOUNT),
-            "demoClock": max(state.clock, BANK_AT).isoformat(),
+            "bankReceived": str(state.expected_bank_amount),
+            "demoClock": max(state.clock, state.bank_at).isoformat(),
         }
-        entity = "SYN-BANK-001"
+        entity = state.bank_reference
         title = "Demo scenario advanced to bank receipt"
     elif name == "allocate":
         if not state.released_at or not state.bank_available:
@@ -735,6 +893,11 @@ def action(
         if state.allocation is not None:
             raise HTTPException(409, "This bank movement is already allocated.")
         amount = int(f.controlled_statement)
+        if amount <= 0:
+            raise HTTPException(
+                409,
+                "Payable or zero statements require a separate outgoing-cash flow, outside this receipt pilot.",
+            )
         if state.bank_amount is None or state.bank_amount < amount:
             raise HTTPException(
                 409, "Bank evidence is insufficient for full statement allocation."
@@ -744,7 +907,7 @@ def action(
             "allocated": str(amount),
             "residual": str(state.bank_amount - amount),
         }
-        entity = "SYN-BANK-001"
+        entity = state.bank_reference
         title = "Demo bank movement allocated"
     elif name == "validate":
         previous = {"blockingRecords": sum(r.status == "blocked" for r in results)}
@@ -762,13 +925,15 @@ def action(
             state.revision,
             state.generation,
         )
-        fresh = DemoState(
-            account_id=state.account_id,
-            cycle_id=state.cycle_id,
-            revision=revision,
-            generation=generation + 1,
-            events=preserved_events,
+        fresh = initial_state(state.account_id, state.cycle_id)
+        fresh.revision, fresh.generation, fresh.events = (
+            revision,
+            generation + 1,
+            preserved_events,
         )
+        fresh.imports, fresh.released_versions = state.imports, state.released_versions
+        for accepted in fresh.imports:
+            accepted["active"] = False
         state.__dict__.update(fresh.__dict__)
         current = {
             "runId": state.run_id,
@@ -779,9 +944,9 @@ def action(
     else:
         raise HTTPException(404, "Unsupported demo action.")
     if name == "advance-bank":
-        state.clock = max(state.clock, BANK_AT)
+        state.clock = max(state.clock, state.bank_at)
         state.bank_available = True
-        state.bank_amount = BANK_AMOUNT
+        state.bank_amount = state.expected_bank_amount
     elif name != "reset":
         state.clock += timedelta(minutes=1)
     timestamp = state.clock.isoformat()
@@ -793,6 +958,25 @@ def action(
         state.signed_off_at = timestamp
     if name == "release":
         state.released_at = timestamp
+        value = snapshot(state)
+        state.released_versions.append(
+            dict(
+                id=f"{state.cycle_id}/{state.run_id}/r{state.revision+1}",
+                account_id=state.account_id,
+                cycle_id=state.cycle_id,
+                run_id=state.run_id,
+                revision=state.revision + 1,
+                released_at=timestamp,
+                source_hash=state.source_hash,
+                source_classification=state.premium_classification,
+                financial=value.financial.model_dump(),
+                records=[r.model_dump() for r in value.records],
+                evidence=[
+                    state.dataset_id,
+                    "CASE RULE: TL 12.5% standard-risk commission; synthetic claim context",
+                ],
+            )
+        )
     if name == "allocate":
         state.allocation = int(f.controlled_statement)
     state.revision += 1

@@ -60,6 +60,10 @@ export type ControlSummary = {
 };
 
 export type Financial = {
+  appliedPremiumEffect: string;
+  appliedCommissionEffect: string;
+  claimsAdjustment: string;
+  bankStatementDifference: string | null;
   sourcePremium: string;
   expectedPremium: string;
   controlledPremium: string;
@@ -118,6 +122,9 @@ export type Provenance = {
 export type Record = {
   accountId: string;
   cycleId: string;
+  age: number | null;
+  sex: string | null;
+  classification: string;
   id: string;
   sourceStandardPremium: string;
   extraPremium: string;
@@ -155,7 +162,7 @@ export type Scope = {
 export type Source = {
   accountId: string;
   cycleId: string;
-  classification: 'SYNTHETIC SANDBOX DATA';
+  classification: 'SYNTHETIC SANDBOX DATA' | 'IMPORTED DATA' | 'CALCULATED RESULT';
   id: string;
   name: string;
   kind: string;
@@ -177,6 +184,30 @@ export type Stage = {
   heldRecordIds: Array<string>;
 };
 
+export type StatementVersion = {
+  id: string;
+  accountId: string;
+  cycleId: string;
+  runId: string;
+  revision: number;
+  releasedAt: string;
+  sourceHash: string;
+  sourceClassification: string;
+  financial: Financial;
+  records: Array<Record>;
+  evidence: Array<string>;
+  label: string;
+};
+
+export type TimelineReference = {
+  category: string;
+  daysAfterCutoff: number;
+  dueDate: string;
+  ruleClassification: 'CASE RULE';
+  reference: string;
+  convention: string;
+};
+
 export type ValidationResult = {
   id: string;
   ruleId: string;
@@ -196,6 +227,15 @@ export type ValidationResult = {
 };
 
 export type Snapshot = {
+  datasetId: string;
+  premiumClassification: string;
+  sourceHash: string;
+  sourceContext: string;
+  releasedVersions: Array<StatementVersion>;
+  bankReference: string;
+  bankReceiptDate: string | null;
+  timelines: Array<TimelineReference>;
+  imports: Array<{ [key: string]: string | number | boolean | null }>;
   revision: number;
   scope: Scope;
   provenance: Provenance;

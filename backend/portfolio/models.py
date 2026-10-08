@@ -5,6 +5,7 @@ from demo.models import Model, Stage
 
 Classification = Literal[
     "CASE FACT",
+    "CASE RULE",
     "IMPORTED DATA",
     "SYNTHETIC SANDBOX DATA",
     "CALCULATED RESULT",
@@ -165,6 +166,17 @@ class CycleSummary(Model):
     source_available: int
     source_required: int
     draft_statement: str
+    source_premium: str
+    controlled_premium: str
+    controlled_commission: str
+    claim: str
+    dataset_id: str
+    signed_off_at: str | None
+    reconciliation_reviewed: bool
+    bank_reference: str
+    bank_receipt_date: str | None
+    allocated: str | None
+    released_version_id: str | None
     controlled_statement: str
     expected_statement: str
     reconciliation_difference: str
@@ -212,6 +224,17 @@ class WorkItem(Model):
     view: Literal["validation", "claims", "reconciliation"]
     difference: str | None
     evidence: str
+    priority: str = "High"
+    category: str = "Premium validation"
+    owner: str = "TA Analyst (role)"
+    due_date: str | None = None
+    due_basis: str = "CASE RULE D+45; ASSUMPTION calendar days"
+    age_days: int = 0
+    age_basis: str = (
+        "Cycle simulation clock − dataset observation time; never live today"
+    )
+    next_action: str = "Inspect"
+    inspection_id: str | None = None
     classification: Classification = "SYNTHETIC SANDBOX DATA"
 
 
@@ -236,7 +259,21 @@ class PeriodCoverage(Model):
     selected: bool
 
 
+class TrendObservation(Model):
+    period_id: str
+    label: str
+    source_premium: str | None
+    controlled_premium: str | None
+    expected_premium: str | None
+    observed_cycles: int
+    imported_cycles: int
+    synthetic_cycles: int
+    classification: Classification = "CALCULATED RESULT"
+
+
 class Portfolio(Model):
+    trends: list[TrendObservation] = []
+
     filters: PortfolioFilters
     period: ReportingPeriod
     coverage: Coverage
@@ -258,5 +295,5 @@ class Portfolio(Model):
     available_treaties: list[TreatyReference]
     classification: Classification = "SYNTHETIC SANDBOX DATA"
     provenance: str = (
-        "Two isolated TL sandbox accounts reuse the same canonical fixture. No imported case operations or invented historical observations."
+        "Twelve deterministic TL sandbox observations. Input rates/ages are assumptions, not original case operations; canonical Bahtera Q2 2026 is retained."
     )

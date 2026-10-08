@@ -3,6 +3,7 @@
 from pathlib import Path
 from demo.models import Snapshot
 from portfolio.models import Catalog, Portfolio
+from operations.models import ImportPreview, ImportHistory, OperationalRegister
 
 
 def ts_type(item):
@@ -35,7 +36,10 @@ def generate(models, relative_path, shared=()):
     for model in models:
         schema = model.model_json_schema(by_alias=True)
         for name, definition in list(schema.get("$defs", {}).items()) + [
-            (model.__name__, schema)
+            (
+                model.__name__,
+                {key: value for key, value in schema.items() if key != "$defs"},
+            )
         ]:
             if name in definitions and definitions[name] != definition:
                 raise ValueError(f"Conflicting DTO definition: {name}")
@@ -64,4 +68,10 @@ def generate(models, relative_path, shared=()):
 generate([Snapshot], "frontend/src/lib/demo/contracts.ts")
 generate(
     [Catalog, Portfolio], "frontend/src/lib/portfolio/contracts.ts", shared=("Stage",)
+)
+
+generate(
+    [ImportPreview, ImportHistory, OperationalRegister],
+    "frontend/src/lib/operations/contracts.ts",
+    shared=(),
 )
