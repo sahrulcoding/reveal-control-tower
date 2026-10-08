@@ -159,9 +159,9 @@ def validation(state: DemoState) -> list[ValidationResult]:
                     else "resolved" if record["id"] in state.overrides else "passed"
                 ),
                 reason=(
-                    "Controlled value differs from the expected synthetic rate calculation."
+                    "Controlled value differs from the expected supplied TL rate calculation."
                     if difference
-                    else "Controlled value agrees with the synthetic rate basis; original source retained."
+                    else "Controlled value agrees with the supplied TL rate basis; original source retained."
                 ),
                 rule_source=RuleSource(
                     **(
@@ -176,7 +176,11 @@ def validation(state: DemoState) -> list[ValidationResult]:
                 ),
                 evidence=[
                     record["source_reference"],
-                    "Synthetic reinsured amount, rate and full-period factor",
+                    (
+                        "User-supplied reinsured amount, rate and explicit period factor; authority unverified"
+                        if state.active_import_id
+                        else "Synthetic reinsured amount, rate and explicit period factor"
+                    ),
                 ],
                 evaluated_at=state.clock.isoformat(),
             )
@@ -642,7 +646,7 @@ def snapshot(state: DemoState) -> Snapshot:
             source_value=f.source_premium,
             controlled_value=f.controlled_premium,
             expected_value=f.expected_premium,
-            formula="Σ (reinsured amount × demo rate per mille ÷ 1,000 × period factor) + extra premium",
+            formula="Σ (reinsured amount × supplied rate per mille ÷ 1,000 × period factor) + extra premium",
             parameters=[
                 f"{r['id']}: IDR {int(r['reinsured_amount']):,} × {r['rate_per_mille']}‰ × {r['period_factor']}"
                 for r in state.records
@@ -818,7 +822,7 @@ def action(
         }
         entity, source, title = (
             issue.record_id,
-            "DEMO-PREM-01 · synthetic rate basis",
+            f"DEMO-PREM-01 · {state.premium_classification} · SHA256 {state.source_hash}",
             "Controlled premium correction applied",
         )
     elif name == "claim-review":

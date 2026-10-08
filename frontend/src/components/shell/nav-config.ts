@@ -44,10 +44,10 @@ export const NAV_GROUPS: NavGroup[] = [
       },
       {
         title: "My Work",
+        href: "/my-work",
         icon: Workflow,
-        planned: true,
-        plannedReason:
-          "Assigned-work queues are planned; use the portfolio work queue.",
+        planned: false,
+        plannedReason: null,
       },
     ],
   },
@@ -105,17 +105,17 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       {
         title: "Statements",
+        href: "/statements",
         icon: Files,
-        planned: true,
-        plannedReason:
-          "Portfolio statement management is planned; release controls are available inside an account.",
+        planned: false,
+        plannedReason: null,
       },
       {
         title: "Cash & Settlement",
+        href: "/settlement",
         icon: Wallet,
-        planned: true,
-        plannedReason:
-          "Portfolio cash operations are planned; sandbox allocation is available inside an account.",
+        planned: false,
+        plannedReason: null,
       },
     ],
   },

@@ -36,6 +36,10 @@ export function DemoDrawer() {
     pending,
     error,
   } = useDemo();
+  const lastPremiumRecord = useRef("DEMO-EX-01");
+  useEffect(() => {
+    if (drawer?.type === "exception") lastPremiumRecord.current = drawer.id;
+  }, [drawer]);
   const popup = useRef<HTMLDivElement | null>(null);
   const drawerKey = drawer
     ? `${drawer.type}:${"id" in drawer ? drawer.id : "kind" in drawer ? drawer.kind : ""}`
@@ -100,7 +104,11 @@ export function DemoDrawer() {
         </SheetClose>
         <SheetHeader className="border-b border-border p-6 pr-16">
           <p className={`${labelClass} mb-3 text-primary`}>
-            SYNTHETIC SANDBOX DATA · {snapshot?.provenance.runId}
+            {source?.classification ??
+              (drawer?.type === "claim"
+                ? "SYNTHETIC SANDBOX DATA"
+                : snapshot?.premiumClassification)}{" "}
+            · {snapshot?.provenance.runId}
           </p>
           <SheetTitle className="text-2xl leading-8">{title}</SheetTitle>
           <SheetDescription className="mt-2 leading-6">
@@ -231,7 +239,10 @@ export function DemoDrawer() {
                   <Button
                     variant="outline"
                     onClick={() =>
-                      openDrawer({ type: "exception", id: "DEMO-EX-01" })
+                      openDrawer({
+                        type: "exception",
+                        id: lastPremiumRecord.current,
+                      })
                     }
                   >
                     Back to premium record <ArrowRight aria-hidden />

@@ -12,6 +12,7 @@ files or operational imports**. Access below is a dated inventory, not a live in
 |---|---|---:|---:|---|
 | `01-Case-Semifinal-ABCC.pdf` | Supplied `project_sources` attachment | 11,855,056 | 14 | CASE FACT; scope and selected case terms, pp.8–12 |
 | `02-GUIDEBOOK-SEMIFINAL-JEJAK-ABCC-2026.pdf` | Supplied `project_sources` attachment | 64,427,956 | 12 | CASE FACT; scanned competition guidance, OCR and visual review |
+| Deterministic TL portfolio | `backend/operations/datasets.py` | Repository code | — | SYNTHETIC SANDBOX DATA; version `tl-portfolio-v2.1`, 12 isolated cycles |
 | Canonical TL fixture | `backend/demo/source_data.py`, `backend/demo/state.py` | Repository code | — | SYNTHETIC SANDBOX DATA; preserved original working scenario |
 
 SHA-256:
@@ -42,19 +43,25 @@ unknown. Each group is DATA NOT AVAILABLE; operational imports = **0**.
 
 - **CASE FACT:** two named cedants; four business lines (Credit Life with decreasing
   benefit); Jan 2025–Jun 2026 window; quarterly accounting; selected case terms.
-- **IMPORTED DATA:** none. Accessible reference PDFs do not create operational imports.
+- **CASE RULE:** TL commission 12.5% of standard risk premium; 24-month
+  contestability reference; quarterly D+30 / D+45 / D+60 timeline references.
+- **IMPORTED DATA:** no original annex inputs. CSV inputs uploaded by an analyst
+  are labelled imported, with origin/rate authority unverified, and retained only
+  in session memory. Accessible reference PDFs are not operational imports.
 - **SYNTHETIC SANDBOX DATA:** canonical TL policy/premium/claim/draft/bank scenario;
-  two independently controlled Q2 2026 cycles intentionally reuse that fixture.
+  12 independently controlled cycles use versioned deterministic inputs. Bahtera
+  Q2 2026 preserves the canonical scenario; the remaining 11 portfolios differ.
 - **CALCULATED RESULT:** engine-derived integer-IDR cycle values and portfolio sums
   of those synthetic observations, including explicit contributing denominators.
 - **ASSUMPTION:** sandbox account-to-cedant mapping, sandbox treaty reference IDs,
   canonical synthetic rate basis and workflow gate dependencies.
 - **DATA NOT AVAILABLE:** originals A–G; actual population; non-TL account cycles;
-  five earlier-quarter observations; unreceived bank evidence; controlled A/E.
+  unreceived bank evidence; controlled A/E.
 
 Two cedants × four lines × six quarters describe potential reporting scope.
 They do **not** establish 48 original statements. The platform registry contains
-two synthetic accounts and two observed cycles, both Q2 2026.
+two synthetic TL accounts and 12 observed sandbox cycles across 2025 Q1–2026 Q2.
+They are not actual case statements. None is automatically released.
 
 Machine-readable inventory: `backend/portfolio/catalog.py`; UI: `/sources`;
 API: `GET /portfolio/catalog`. Counts are derived from source entries. No original

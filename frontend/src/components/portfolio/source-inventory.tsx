@@ -72,8 +72,8 @@ export function SourceInventory() {
               described original operational groups accessible
             </span>
             <span>
-              <strong>{catalog.sourceCoverage.importedGroups}</strong>{" "}
-              operational imports
+              <strong>{catalog.sourceCoverage.importedGroups}</strong> original
+              annex imports
             </span>
           </div>
           <OverviewSection
@@ -168,11 +168,11 @@ export function SourceInventory() {
                 ],
                 [
                   "ASSUMPTION",
-                  "Two sandbox TL accounts reuse one canonical fixture. Synthetic treaty references and rates are not original case data.",
+                  "Twelve TL cycles use deterministic fixtures. Synthetic treaty references and rates are not original case data.",
                 ],
                 [
                   "DATA NOT AVAILABLE",
-                  "No original operational import, complete field dictionary, age/sex rate table or historical financial series. Unsupported products remain empty.",
+                  "No original operational import, complete field dictionary, age/sex rate table for other business lines. Unsupported products remain empty.",
                 ],
               ].map(([label, text]) => (
                 <div key={label}>

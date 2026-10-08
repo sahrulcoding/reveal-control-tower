@@ -4,7 +4,7 @@ import { changeFilter, contextualTreaties } from "@/lib/portfolio/filters";
 import type { PortfolioFilters } from "@/lib/portfolio/contracts";
 
 export function PortfolioFiltersBar() {
-  const { catalog, filters, setFilters } = useDemo();
+  const { catalog, filters, setFilters, isRegisterView } = useDemo();
   if (!catalog)
     return (
       <span className="text-xs text-muted-foreground">Loading scope…</span>
@@ -41,7 +41,10 @@ export function PortfolioFiltersBar() {
     {
       key: "period",
       label: "Quarter",
-      entries: catalog.periods.map((p) => ({ id: p.id, name: p.label })),
+      entries: [
+        ...(isRegisterView ? [{ id: "all", name: "All quarters" }] : []),
+        ...catalog.periods.map((p) => ({ id: p.id, name: p.label })),
+      ],
     },
   ];
   return (

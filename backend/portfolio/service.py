@@ -321,7 +321,7 @@ def portfolio(
             date.fromisoformat(state.cutoff)
             + timedelta(days=60 if "settlement" in item.id else 45)
         ).isoformat()
-        item.due_basis = f"CASE RULE D+{60 if 'settlement' in item.id else 45}; ASSUMPTION calendar days"
+        item.due_basis = f"CASE RULE: {'settlement' if 'settlement' in item.id else 'statement'} D+{60 if 'settlement' in item.id else 45}; ASSUMPTION: work item targets this cycle deadline, calendar days; employee SLA unverified"
         item.age_days = max(0, (state.clock.date() - state.observed_at.date()).days)
         item.category = (
             "Claims review"
@@ -358,6 +358,11 @@ def portfolio(
     )
     fs = [v.financial for v in snapshots]
     financial = FinancialExposure(
+        source_classification=(
+            "IMPORTED DATA"
+            if any(v.premium_classification == "IMPORTED DATA" for v in snapshots)
+            else "SYNTHETIC SANDBOX DATA"
+        ),
         draft_statement=amount_sum([f.draft_statement for f in fs]),
         controlled_statement=amount_sum([f.controlled_statement for f in fs]),
         expected_statement=amount_sum([f.expected_statement for f in fs]),

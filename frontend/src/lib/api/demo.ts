@@ -16,6 +16,7 @@ export async function requestApi<T>(
   revision?: number,
   reason = "",
   signal?: AbortSignal,
+  payload?: unknown,
 ): Promise<T> {
   const base = getApiBaseUrl();
   if (!base)
@@ -23,23 +24,26 @@ export async function requestApi<T>(
       "NEXT_PUBLIC_API_URL is not configured. Start FastAPI and configure the API URL to use the functional demo.",
       0,
     );
+  const post = revision !== undefined || payload !== undefined;
   let response: Response;
   try {
     response = await fetch(`${base}${path}`, {
-      method: revision === undefined ? "GET" : "POST",
+      method: post ? "POST" : "GET",
       cache: "no-store",
       signal: signal
         ? AbortSignal.any([signal, AbortSignal.timeout(10000)])
         : AbortSignal.timeout(10000),
       headers: {
         ...(session ? { "X-Demo-Session": session } : {}),
-        ...(revision === undefined
-          ? {}
-          : { "Content-Type": "application/json" }),
+        ...(!post ? {} : { "Content-Type": "application/json" }),
       },
-      ...(revision === undefined
+      ...(!post
         ? {}
-        : { body: JSON.stringify({ expectedRevision: revision, reason }) }),
+        : {
+            body: JSON.stringify(
+              payload ?? { expectedRevision: revision, reason },
+            ),
+          }),
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError")
@@ -54,7 +58,12 @@ export async function requestApi<T>(
       0,
     );
   }
-  const body = await response.json();
+  const body = await response.json().catch(() => {
+    throw new DemoRequestError(
+      "Control service returned an unreadable response. Refresh before retrying.",
+      502,
+    );
+  });
   if (!response.ok)
     throw new DemoRequestError(
       typeof body.detail === "string"
@@ -71,6 +80,7 @@ export async function requestDemo(
   revision?: number,
   reason = "",
   signal?: AbortSignal,
+  payload?: unknown,
 ): Promise<Snapshot> {
   const body = await requestApi<Snapshot>(
     session,
@@ -78,6 +88,7 @@ export async function requestDemo(
     revision,
     reason,
     signal,
+    payload,
   );
   if (
     typeof body.revision !== "number" ||

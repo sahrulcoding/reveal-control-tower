@@ -30,7 +30,8 @@ import {
   workspaceViews,
   type WorkspaceView,
 } from "@/lib/portfolio/filters";
-import { DemoRequestError, requestDemo } from "@/lib/api/demo";
+import type { OperationalRegister } from "@/lib/operations/contracts";
+import { requestApi, DemoRequestError, requestDemo } from "@/lib/api/demo";
 import { requestCatalog, requestPortfolio } from "@/lib/api/portfolio";
 
 export type Drawer =
@@ -47,6 +48,12 @@ type Cached<T> = {
   status: number;
 };
 type Context = {
+  register: OperationalRegister | null;
+  registerPending: boolean;
+  registerError: string | null;
+  refreshRegister: () => Promise<void>;
+  isRegisterView: boolean;
+  requestCycle: <T>(path: string, body?: unknown) => Promise<T>;
   snapshot: Snapshot | null;
   pending: string | null;
   error: string | null;
@@ -109,6 +116,9 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const filters = parsePortfolioFilters(search);
   const filterKey = filterQuery(filters);
   const period = filters.period;
+  const isRegisterView = ["/my-work", "/statements", "/settlement"].includes(
+    pathname,
+  );
   const isAccountView = !!params.accountId || pathname in legacyRoutes;
   const activeAccountId =
     params.accountId ??
@@ -123,6 +133,9 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const session = useRef("");
   const busy = useRef(false);
   const snapshotRef = useRef<Cached<Snapshot> | null>(null);
+  const [registerCache, setRegisterCache] =
+    useState<Cached<OperationalRegister> | null>(null);
+  const [registerRefreshing, setRegisterRefreshing] = useState(false);
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [cycleCache, setCycleCache] = useState<Cached<Snapshot> | null>(null);
@@ -197,7 +210,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     return () => controller.abort();
   }, [cyclePath, cycleKey, accept]);
   useEffect(() => {
-    if (isAccountView) return;
+    if (isAccountView || isRegisterView) return;
     const controller = new AbortController();
     const parsed = parsePortfolioFilters(new URLSearchParams(filterKey));
     void requestPortfolio(session.current, parsed, controller.signal)
@@ -214,7 +227,62 @@ export function DemoProvider({ children }: { children: ReactNode }) {
           });
       });
     return () => controller.abort();
-  }, [filterKey, isAccountView]);
+  }, [filterKey, isAccountView, isRegisterView, pathname]);
+  const refreshRegister = useCallback(async () => {
+    setRegisterRefreshing(true);
+    try {
+      const value = await requestApi<OperationalRegister>(
+        session.current,
+        `/operations/register?${filterKey}`,
+      );
+      setRegisterCache({ key: filterKey, value, error: null, status: 200 });
+    } catch (error) {
+      setRegisterCache({
+        key: filterKey,
+        value: null,
+        error: message(error),
+        status: 0,
+      });
+    } finally {
+      setRegisterRefreshing(false);
+    }
+  }, [filterKey]);
+  useEffect(() => {
+    if (!isRegisterView) return;
+    const controller = new AbortController();
+    void requestApi<OperationalRegister>(
+      session.current,
+      `/operations/register?${filterKey}`,
+      undefined,
+      "",
+      controller.signal,
+    )
+      .then((value) =>
+        setRegisterCache({ key: filterKey, value, error: null, status: 200 }),
+      )
+      .catch((error) => {
+        if (!controller.signal.aborted)
+          setRegisterCache({
+            key: filterKey,
+            value: null,
+            error: message(error),
+            status: 0,
+          });
+      });
+    return () => controller.abort();
+  }, [filterKey, isRegisterView, pathname]);
+  const requestCycle = useCallback(
+    <T,>(path: string, body?: unknown) =>
+      requestApi<T>(
+        session.current,
+        `${cyclePath}${path}`,
+        undefined,
+        "",
+        undefined,
+        body,
+      ),
+    [cyclePath],
+  );
   const refreshCatalog = useCallback(async () => {
     try {
       setCatalog(await requestCatalog());
@@ -268,23 +336,49 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   }, [accept, cycleKey, cyclePath]);
   const perform = useCallback(
     async (path: string, reason = "Explicit sandbox action by TA Analyst.") => {
-      const name = actionNames[path];
+      const exception = path.match(
+        /^\/demo\/exceptions\/([^/]+)\/apply-correction$/,
+      );
+      const imported = path.match(/^\/imports\/([a-zA-Z0-9-]+)\/commit$/);
+      const name = imported
+        ? "import"
+        : (actionNames[path] ??
+          (exception
+            ? "correct"
+            : path.startsWith("/demo/claims/")
+              ? "claim-review"
+              : undefined));
       const cached = snapshotRef.current;
       if (!name || busy.current || cached?.key !== cycleKey || !cached.value)
         return false;
+      const recordId = exception
+        ? cached.value.validation.find((v) => v.id === exception[1])?.recordId
+        : null;
+      if (exception && !recordId) return false;
       busy.current = true;
       setActionPending({ key: cycleKey, path });
       try {
         accept(
           await requestDemo(
             session.current,
-            `${cyclePath}/actions/${name}`,
+            imported
+              ? `${cyclePath}${path}`
+              : `${cyclePath}/actions/${name}${recordId ? `?recordId=${encodeURIComponent(recordId)}` : ""}`,
             cached.value.revision,
             reason,
+            undefined,
+            imported
+              ? {
+                  expectedRevision: cached.value.revision,
+                  confirmed: true,
+                  reason,
+                }
+              : undefined,
           ),
           cycleKey,
         );
         setPortfolioCache(null);
+        setRegisterCache(null);
         return true;
       } catch (error) {
         let current = cached.value;
@@ -295,6 +389,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
               `${cyclePath}/snapshot`,
             );
             setPortfolioCache(null);
+            setRegisterCache(null);
             snapshotRef.current = {
               key: cycleKey,
               value: current,
@@ -341,6 +436,23 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     },
     [cycleKey],
   );
+  const lastInspection = useRef("");
+  const inspection = search.get("inspect");
+  useEffect(() => {
+    if (!snapshot || !inspection) return;
+    const key = `${cycleKey}/${inspection}`;
+    if (lastInspection.current === key) return;
+    lastInspection.current = key;
+    const [kind, id] = inspection.split(":");
+    const timer = setTimeout(() => {
+      if (kind === "exception" && snapshot.validation.some((v) => v.id === id))
+        openDrawer({ type: "exception", id });
+      else if (kind === "claim") openDrawer({ type: "claim" });
+      else if (kind === "release" || kind === "settlement")
+        openDrawer({ type: "controls", kind });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [snapshot, inspection, cycleKey, openDrawer]);
   const closeDrawer = useCallback(() => {
     drawerOpen.current = false;
     setDrawerState(null);
@@ -348,6 +460,15 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   return (
     <OperationsContext.Provider
       value={{
+        register: registerCache?.key === filterKey ? registerCache.value : null,
+        registerError:
+          registerCache?.key === filterKey ? registerCache.error : null,
+        registerPending:
+          registerRefreshing ||
+          (isRegisterView && registerCache?.key !== filterKey),
+        refreshRegister,
+        isRegisterView,
+        requestCycle,
         snapshot,
         pending,
         error,
@@ -364,7 +485,9 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         portfolio,
         portfolioPending:
           portfolioRefreshing ||
-          (!isAccountView && portfolioCache?.key !== filterKey),
+          (!isAccountView &&
+            !isRegisterView &&
+            portfolioCache?.key !== filterKey),
         portfolioError,
         refreshPortfolio,
         filters,
@@ -376,8 +499,14 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         view,
         setView,
         accountHref: (id, view = "overview", periodId = period) =>
-          accountLink(id, periodId, view, filters),
-        portfolioHref: (path = "/overview") => `${path}?${filterKey}`,
+          accountLink(
+            id,
+            periodId === "all" ? "2026-Q2" : periodId,
+            view,
+            filters,
+          ),
+        portfolioHref: (path = "/overview") =>
+          `${path}?${filterQuery({ ...filters, period: filters.period === "all" && !["/my-work", "/statements", "/settlement"].includes(path) ? "2026-Q2" : filters.period })}`,
       }}
     >
       {children}

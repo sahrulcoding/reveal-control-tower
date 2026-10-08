@@ -6,7 +6,7 @@ import {
 } from "@/lib/formatting/datetime";
 import { cn } from "@/lib/utils";
 export function ProvenanceStrip({ className }: { className?: string }) {
-  const { snapshot, portfolio, isAccountView } = useDemo();
+  const { snapshot, portfolio, register, isAccountView } = useDemo();
   return (
     <aside
       aria-label="Data provenance"
@@ -14,7 +14,9 @@ export function ProvenanceStrip({ className }: { className?: string }) {
     >
       <div className="mx-auto flex w-full max-w-[1680px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 text-[11px] leading-5 text-muted-foreground md:px-8">
         <strong className="border-l-2 border-primary pl-2 font-medium text-foreground">
-          SYNTHETIC SANDBOX DATA
+          {isAccountView && snapshot?.premiumClassification === "IMPORTED DATA"
+            ? "IMPORTED PREMIUM · SYNTHETIC CONTEXT"
+            : "SYNTHETIC SANDBOX DATA"}
         </strong>
         {isAccountView ? (
           snapshot ? (
@@ -39,9 +41,11 @@ export function ProvenanceStrip({ className }: { className?: string }) {
         ) : (
           <>
             <span>
-              {portfolio
-                ? `${portfolio.coverage.syntheticCycles} observed sandbox cycles · ${portfolio.coverage.importedCycles} imported cycles`
-                : "Registered observations only"}
+              {register
+                ? `${register.syntheticCycles} synthetic · ${register.importedCycles} imported premium cycles`
+                : portfolio
+                  ? `${portfolio.coverage.syntheticCycles} observed sandbox cycles · ${portfolio.coverage.importedCycles} imported cycles`
+                  : "Registered observations only"}
             </span>
             <span className="ml-auto">All amounts in IDR</span>
           </>

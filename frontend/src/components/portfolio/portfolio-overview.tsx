@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { PortfolioAnalytics } from "./portfolio-analytics";
 import {
   ArrowUpRight,
   Database,
@@ -193,9 +194,9 @@ function OverviewBody({ portfolio: p }: { portfolio: Portfolio }) {
             Basis & scope
           </summary>
           <div className="mt-2 max-w-2xl text-xs leading-5 text-muted-foreground">
-            {p.provenance} Only Q2 2026 contains observations; other quarters
-            are selectable coverage gaps. No product totals or trends are
-            inferred from the case dimensions.
+            {p.provenance} Six reporting quarters contain versioned TL
+            observations; other products require verified product/rate inputs.
+            No product totals or trends are inferred from the case dimensions.
           </div>
         </details>
       </div>
@@ -259,6 +260,7 @@ function OverviewBody({ portfolio: p }: { portfolio: Portfolio }) {
               </div>
             ))}
           </div>
+          <PortfolioAnalytics portfolio={p} />
           <div className="grid grid-cols-12 gap-6">
             <div className="col-span-12 xl:col-span-4">
               <OverviewSection
@@ -267,7 +269,7 @@ function OverviewBody({ portfolio: p }: { portfolio: Portfolio }) {
                 title="Control posture"
                 aside="Cycles"
               >
-                <div className="space-y-6 border-y border-border bg-card p-5">
+                <div className="ops-panel space-y-6 p-5">
                   <StatusRail
                     entries={p.releaseStatuses}
                     title="Statement release"
@@ -307,7 +309,7 @@ function OverviewBody({ portfolio: p }: { portfolio: Portfolio }) {
                 title="Critical work queue"
                 aside={`${p.workQueue.length} active items`}
               >
-                <div className="border-y border-border bg-card">
+                <div className="ops-panel">
                   <Table>
                     <TableHeader>
                       <TableRow className="bg-secondary/60">
@@ -432,7 +434,7 @@ function OverviewBody({ portfolio: p }: { portfolio: Portfolio }) {
                 title="Cedant comparison"
                 aside={`${p.period.label} · synthetic observations`}
               >
-                <div className="border-y border-border bg-card">
+                <div className="ops-panel">
                   <Table>
                     <TableHeader>
                       <TableRow className="bg-secondary/60">

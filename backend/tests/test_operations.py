@@ -378,3 +378,64 @@ class OperationsTest(unittest.TestCase):
         self.assertEqual(s.premium_classification, "SYNTHETIC SANDBOX DATA")
         self.assertEqual(history(self.session, A, Q).accepted[0]["sha256"], p.sha256)
         self.assertEqual(s.financial.net_adjustment, "17500")
+
+    def test_operational_register_all_quarters_conserves_scope_and_bank_nulls(self):
+        from operations.register import register
+
+        all_periods = register(self.session, PortfolioFilters(period="all"))
+        self.assertEqual(all_periods.observed_cycles, 12)
+        self.assertEqual(all_periods.financial.contributing_cycles, 12)
+        self.assertEqual(all_periods.financial.bank_received, None)
+        self.assertEqual(sum(s.count for s in all_periods.release_statuses), 12)
+        self.assertEqual(
+            int(all_periods.financial.controlled_statement),
+            sum(int(c.controlled_statement) for c in all_periods.cycles),
+        )
+        selected = register(
+            self.session, PortfolioFilters(period="all", cedant="cakrawala")
+        )
+        self.assertEqual(selected.observed_cycles, 6)
+        self.assertTrue(all(c.account_id == B for c in selected.cycles))
+        empty = register(
+            self.session, PortfolioFilters(period="all", business_line="credit-life")
+        )
+        self.assertEqual(empty.observed_cycles, 0)
+        self.assertIsNone(empty.financial.controlled_statement)
+        self.assertEqual(empty.work_items, [])
+
+    def test_applied_bridge_conservation_and_imported_provenance(self):
+        p = self.upload()
+        self.accept(p)
+        self.do("correct", record_id="CSV-001")
+        s = read_cycle(self.session, A, Q)
+        f = s.financial
+        self.assertEqual(
+            int(f.draft_statement)
+            + int(f.applied_premium_effect)
+            + int(f.applied_commission_effect)
+            + int(f.claims_adjustment),
+            int(f.controlled_statement),
+        )
+        self.assertEqual(f.claims_adjustment, "0")
+        self.assertEqual(
+            portfolio(self.session, PortfolioFilters()).financial.source_classification,
+            "IMPORTED DATA",
+        )
+        self.assertIn("User-supplied", s.validation[0].evidence[1])
+        self.assertNotIn("synthetic rate calculation", s.validation[0].reason)
+
+    def test_reset_retains_source_but_marks_it_inactive(self):
+        p = self.upload()
+        self.accept(p)
+        self.do("reset")
+        self.assertFalse(history(self.session, A, Q).accepted[0]["active"])
+
+    def test_bank_difference_is_unavailable_until_release_and_receipt(self):
+        s = read_cycle(self.session, A, Q)
+        self.assertIsNone(s.financial.bank_statement_difference)
+        self.release(B, "2026-Q1")
+        self.assertIsNone(
+            read_cycle(self.session, B, "2026-Q1").financial.bank_statement_difference
+        )
+        s = self.do("advance-bank", B, "2026-Q1")
+        self.assertEqual(s.financial.bank_statement_difference, "5000")

@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test src/lib/demo/format.test.mjs src/lib/portfolio/filters.test.mjs"
+    "test": "node --test src/lib/demo/format.test.mjs src/lib/portfolio/filters.test.mjs src/lib/operations/filters.test.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

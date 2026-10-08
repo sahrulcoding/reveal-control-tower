@@ -72,14 +72,21 @@ const actionLabels: Record<string, string> = {
   "/demo/reconciliation/allocate": "Allocate receipt",
 };
 function GateAction({ gate }: { gate: Gate }) {
-  const { pending, perform, openDrawer } = useDemo();
+  const { pending, perform, openDrawer, snapshot } = useDemo();
   if (!gate.action || gate.status === "passed") return null;
   if (gate.id === "premium-validation")
     return (
       <Button
         variant="outline"
         disabled={!!pending}
-        onClick={() => openDrawer({ type: "exception", id: "DEMO-EX-01" })}
+        onClick={() =>
+          openDrawer({
+            type: "exception",
+            id:
+              snapshot?.validation.find((v) => v.status === "blocked")?.id ??
+              "DEMO-EX-01",
+          })
+        }
       >
         Inspect premium exception <ArrowRight aria-hidden />
       </Button>
@@ -139,21 +146,21 @@ export function ControlChecklist({
               <h3 className="text-sm font-semibold">{gate.label}</h3>
               <GateStatus status={gate.status} />
             </div>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              {gate.reason}
-            </p>
-            <p className="mt-2 text-xs leading-5 text-muted-foreground">
-              Evidence: {gate.evidence.join(" · ")}
-            </p>
-            <p className="mt-1 text-xs leading-5 text-muted-foreground">
-              Depends on:{" "}
-              {gate.dependency.length
-                ? gate.dependency.join(" · ")
-                : "No preceding gate"}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Assessed {formatDisplayTimestamp(gate.updatedAt)}
-            </p>
+            <details className="mt-2 text-xs text-muted-foreground">
+              <summary className="cursor-pointer py-1">
+                Evidence & dependencies
+              </summary>
+              <p className="mt-2 leading-5">{gate.reason}</p>
+              <p className="mt-2 leading-5">
+                Evidence: {gate.evidence.join(" · ")}
+              </p>
+              <p className="mt-1 leading-5">
+                Depends on: {gate.dependency.join(" · ") || "No preceding gate"}
+              </p>
+              <p className="mt-1">
+                Assessed {formatDisplayTimestamp(gate.updatedAt)}
+              </p>
+            </details>
             <div className="mt-3">
               <GateAction gate={gate} />
             </div>

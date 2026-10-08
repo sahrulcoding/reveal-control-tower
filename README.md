@@ -46,7 +46,7 @@ npx tsc --noEmit
 API model changes; do not implement financial calculations in React. Display
 formatting and filtering remain frontend concerns.
 
-## Live demo story
+## Canonical analyst workflow
 
 1. Overview opens the portfolio. Use Accounts → Bahtera Life TL sandbox → Validation; inspect the premium exception and calculation basis.
 2. Apply the controlled correction. Source IDR 100,000 stays unchanged;
@@ -60,6 +60,11 @@ formatting and filtering remain frontend concerns.
 7. Open Audit Trail to inspect before/after values and timestamps. Reset restores
    the canonical scenario in a new run and retains earlier demo audit history.
 
-The account workspace offers six operational views of its isolated cycle. Cakrawala Life has a second explicitly synthetic TL fixture; both exist only for Q2 2026. Earlier quarters and other products show No Data. Global My Work, Statements and Cash & Settlement remain planned.
+The operational portfolio contains 12 isolated synthetic TL cycles: Bahtera Life
+and Cakrawala Life, 2025 Q1–2026 Q2. Bahtera Q2 2026 retains the canonical
+regression fixture. Other products remain unavailable pending verified inputs.
+My Work, CSV Intake, Quality, Validation, Reconciliation, Statements and Cash &
+Settlement share the authoritative backend state. See [Phase 2 review](docs/V2_OPERATIONS_REVIEW.md)
+for the pilot CSV schema, safeguards, API additions and actual verification.
 Read [the functional contract](docs/FUNCTIONAL_DEMO.md) for rules, endpoints,
 controls, financial bases and limitations.

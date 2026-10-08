@@ -67,7 +67,9 @@ export function AppSidebar() {
           ).map((group) => (
             <SidebarGroup key={group.id} className="py-2">
               <SidebarGroupLabel className="mb-1 text-xs leading-4 font-medium tracking-[0.04em] text-muted-foreground uppercase">
-                <span className="whitespace-normal! overflow-visible! text-clip! leading-4">{group.label}</span>
+                <span className="whitespace-normal! overflow-visible! text-clip! leading-4">
+                  {group.label}
+                </span>
               </SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
@@ -79,7 +81,14 @@ export function AppSidebar() {
                         : portfolioHref(item.href);
                     const isActive = item.view
                       ? view === item.view
-                      : Boolean(item.href && pathname === item.href);
+                      : Boolean(
+                          item.href &&
+                          (pathname === item.href ||
+                            (["/statements", "/settlement"].includes(
+                              item.href,
+                            ) &&
+                              pathname.startsWith(item.href + "/"))),
+                        );
 
                     if (item.planned) {
                       return (

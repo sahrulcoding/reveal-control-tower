@@ -82,3 +82,17 @@ test("unrecognized deep-link filters are retained for authoritative API rejectio
     "2027-Q1",
   );
 });
+
+test("case-rule classification remains distinct from case facts in presentation", async () => {
+  const { displayOperation } = await import(
+    `data:text/javascript;base64,${Buffer.from(outputText).toString("base64")}`
+  );
+  assert.equal(
+    displayOperation("CASE RULE — Term Life"),
+    "CASE RULE — Term Life",
+  );
+  assert.equal(
+    displayOperation("CASE FACT · cedant scope"),
+    "CASE FACT · cedant scope",
+  );
+});

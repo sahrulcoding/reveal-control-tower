@@ -51,7 +51,7 @@ export function DemoPage({
               onClick={() =>
                 void perform(
                   "/demo/reset",
-                  "Reset canonical scenario; retain previous audit history in a new demo run.",
+                  "Reset this cycle to its versioned synthetic fixture; retain imported source history and released versions in a new sandbox run.",
                 )
               }
             >
@@ -115,7 +115,8 @@ export function DemoPage({
             </h2>
             <p className="mt-3 text-sm text-muted-foreground">
               No accounting cycle or operational values are registered for this
-              quarter. Select Q2 2026 to inspect the available sandbox fixture.
+              quarter. Select one of the six configured TL quarters to inspect
+              its sandbox fixture.
             </p>
           </div>
         ) : snapshot ? (
@@ -145,7 +146,7 @@ export function DemoPage({
       </div>
       <footer className="mt-8 flex flex-wrap justify-between gap-2 border-t border-border pt-4 text-xs leading-5 text-muted-foreground">
         <p>
-          Synthetic sandbox cycle · Actions are isolated to this account and
+          Sandbox accounting cycle · Actions are isolated to this account and
           quarter; no real accounting posting.
         </p>
         <p className="font-mono">REVEAL / RE:TRUTH</p>

@@ -177,3 +177,122 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Operational composition: restrained surfaces, local table overflow. */
+.ops-page {
+  width: 100%;
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 32px;
+}
+.ops-panel {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: 0 1px 2px #17171704;
+}
+.ops-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ops-summary {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  padding: 16px;
+  min-width: 0;
+}
+.ops-summary strong {
+  display: block;
+  margin-top: 9px;
+  font-size: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.025em;
+}
+.ops-summary span {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.ops-select {
+  min-height: 36px;
+  max-width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--card);
+  padding: 6px 10px;
+  font-size: 13px;
+  color: var(--foreground);
+}
+.ops-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--status-info);
+}
+.ops-link:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+.ops-panel [data-slot="table-head"] {
+  background: var(--secondary);
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.ops-panel [data-slot="table-cell"],
+.ops-panel [data-slot="table-head"] {
+  padding: 12px 16px;
+}
+@media (max-width: 640px) {
+  .ops-page {
+    padding: 24px 16px;
+  }
+}
+@media (pointer: coarse) {
+  .ops-link,
+  .ops-select,
+  .ops-panel input[type="file"] {
+    min-height: 44px;
+  }
+}
+@media print {
+  body {
+    background: white;
+  }
+  body
+    *:not(:has(#statement-preview)):not(#statement-preview):not(
+      #statement-preview *
+    ) {
+    display: none !important;
+  }
+  body *:has(#statement-preview) {
+    display: block !important;
+    position: static !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    width: 100% !important;
+  }
+  #statement-preview {
+    position: static;
+    width: 100%;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+  }
+  #statement-preview details {
+    display: none !important;
+  }
+  #statement-preview tr {
+    break-inside: avoid;
+  }
+}

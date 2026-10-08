@@ -5,11 +5,29 @@ import { OverviewSection } from "@/components/overview/overview-section";
 import { ValidationQueue } from "./demo-panels";
 import { useDemo } from "./demo-provider";
 export function ValidationModule({ snapshot }: { snapshot: Snapshot }) {
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState("record");
   const [filter, setFilter] = useState("all");
   const { pending, perform } = useDemo();
-  const results = snapshot.validation.filter(
-    (result) => filter === "all" || result.status === filter,
-  );
+  const results = snapshot.validation
+    .filter(
+      (result) =>
+        (filter === "all" || result.status === filter) &&
+        (!search.trim() ||
+          [result.recordId, result.reason, result.id]
+            .join(" ")
+            .toLowerCase()
+            .includes(search.trim().toLowerCase())),
+    )
+    .sort((a, b) =>
+      sort === "exposure"
+        ? BigInt(a.difference) > BigInt(b.difference)
+          ? -1
+          : BigInt(a.difference) < BigInt(b.difference)
+            ? 1
+            : 0
+        : a.recordId.localeCompare(b.recordId),
+    );
   return (
     <OverviewSection
       id="validation-queue"
@@ -18,6 +36,28 @@ export function ValidationModule({ snapshot }: { snapshot: Snapshot }) {
       aside={`${snapshot.quality.validationPassed}/${snapshot.quality.validationEvaluated} rules passed`}
     >
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
+        <label className="grid gap-1 text-xs font-medium">
+          Search records
+          <input
+            aria-label="Validation search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="ops-select"
+            placeholder="Record or rule evidence"
+          />
+        </label>
+        <label className="grid gap-1 text-xs">
+          Sort
+          <select
+            aria-label="Validation sort"
+            className="ops-select"
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+          >
+            <option value="record">Record ID</option>
+            <option value="exposure">Financial difference</option>
+          </select>
+        </label>
         <label className="text-xs font-medium text-muted-foreground">
           Status filter
           <select
@@ -46,9 +86,10 @@ export function ValidationModule({ snapshot }: { snapshot: Snapshot }) {
       </div>
       <ValidationQueue results={results} />
       <p className="mt-4 text-sm leading-6 text-muted-foreground">
-        SYNTHETIC SANDBOX DATA — rate basis. The queue exposes source,
-        controlled value, expected value and remaining difference. No AI anomaly
-        score is used.
+        {snapshot.premiumClassification} — input basis. {results.length}/
+        {snapshot.validation.length} records shown · 0 warning rules
+        implemented. The queue exposes source, controlled value, expected value
+        and remaining difference. No AI anomaly score is used.
       </p>
     </OverviewSection>
   );

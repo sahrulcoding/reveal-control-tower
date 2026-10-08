@@ -484,6 +484,7 @@ def commit(session, account_id, period, id, request: CommitRequest):
         state.records = deepcopy(value["records"])
         state.overrides = {}
         state.active_import_id = id
+        state.observed_at = state.clock
         state.source_hash = value["sha"]
         state.dataset_id = f"csv/{id}"
         state.premium_classification = "IMPORTED DATA"

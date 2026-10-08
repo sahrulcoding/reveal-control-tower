@@ -22,6 +22,11 @@ def register(session: str, filters: PortfolioFilters) -> OperationalRegister:
         key=lambda w: (priority[w.priority], w.due_date or "9999", w.cedant_name, w.id)
     )
     f = FinancialExposure(
+        source_classification=(
+            "IMPORTED DATA"
+            if any(v.coverage.imported_cycles for v in views)
+            else "SYNTHETIC SANDBOX DATA"
+        ),
         draft_statement=amount_sum([c.draft_statement for c in cycles]),
         controlled_statement=amount_sum([c.controlled_statement for c in cycles]),
         expected_statement=amount_sum([c.expected_statement for c in cycles]),
