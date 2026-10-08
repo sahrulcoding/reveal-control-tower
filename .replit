@@ -1,0 +1,25 @@
+# Technical preparation only: confirm Starter eligibility and max machines = 1
+# in Publishing before proceeding. See docs/REPLIT_STARTER_DEPLOY.md.
+entrypoint = "scripts/replit/start.py"
+modules = ["nodejs-20", "python-3.12"]
+run = ["python3", "scripts/replit/start.py"]
+
+[deployment]
+deploymentTarget = "cloudrun"
+build = ["bash", "scripts/replit/build.sh"]
+run = ["python3", "scripts/replit/start.py"]
+ignorePorts = false
+
+[packager.features]
+guessImports = false
+enabledForHosting = false
+
+[[ports]]
+localPort = 3000
+externalPort = 80
+exposeLocalhost = false
+
+# Internal-only port: deliberately no externalPort mapping.
+[[ports]]
+localPort = 8000
+exposeLocalhost = false

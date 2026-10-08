@@ -1,4 +1,4 @@
-"""Public HTTPS boundary for the single-process competition sandbox."""
+"""Server credential boundary for the single-process competition sandbox."""
 import os
 from hmac import compare_digest
 from fastapi import HTTPException, Request
@@ -6,7 +6,9 @@ from fastapi import HTTPException, Request
 
 def api_key() -> str:
     key = os.environ.get("REVEAL_API_KEY", "")
-    production = os.environ.get("REVEAL_ENV") == "production" or bool(os.environ.get("RENDER"))
+    production = (os.environ.get("REVEAL_ENV") == "production" or bool(os.environ.get("RENDER"))
+                  or os.environ.get("REPLIT_DEPLOYMENT") == "1"
+                  or os.environ.get("REVEAL_HOSTING_MODE") == "replit")
     if production and len(key) < 32:
         raise RuntimeError("REVEAL_API_KEY must contain at least 32 characters in production")
     return key

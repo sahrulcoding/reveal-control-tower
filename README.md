@@ -28,8 +28,11 @@ npm run dev
 ```
 
 Open http://localhost:3000. Browser requests use `/api/backend`; the Next.js server
-connects to `REVEAL_BACKEND_URL` (defaults to localhost **only in development**).
-Production requires the server-only credentials in [the Render Free guide](docs/RENDER_FREE_DEPLOY.md).
+connects to `REVEAL_BACKEND_URL` (loopback in development or the explicit Replit mode).
+Production requires server-only credentials. See [Render Free](docs/RENDER_FREE_DEPLOY.md)
+or [Replit Starter preparation](docs/REPLIT_STARTER_DEPLOY.md). The Replit guide
+documents unresolved free-plan eligibility/resource checks and the 30-day expiry;
+it does not claim a verified free deployment.
 Do not use `NEXT_PUBLIC_*` for hosting credentials. Public backend health remains
 at `/health`; interactive API documentation is disabled. Development access is
 unprotected unless credentials are configured. Never expose a development server

@@ -25,6 +25,22 @@ test("sandbox access accepts only the configured credentials", () => {
   assert.equal(authorized(basic(`presenter:${config.REVEAL_ACCESS_PASSWORD}`), hosting), true);
 });
 
+test("Replit only permits its fixed loopback backend and retains production protection", () => {
+  const replit = { ...config, REVEAL_HOSTING_MODE: "replit", REVEAL_BACKEND_URL: "http://127.0.0.1:8000", REVEAL_FRONTEND_ORIGIN: "https://reveal.replit.app" };
+  assert.equal(hostingConfig(replit).backend, "http://127.0.0.1:8000");
+  for (const url of ["http://localhost:8000", "http://127.0.0.1:8001", "http://0.0.0.0:8000", "http://127.0.0.2:8000", "https://api.onrender.com", "http://127.0.0.1:8000/path", "http://user:password@127.0.0.1:8000"]) {
+    assert.throws(() => hostingConfig({ ...replit, REVEAL_BACKEND_URL: url }));
+  }
+  assert.throws(() => hostingConfig({ ...replit, NODE_ENV: "development", REVEAL_API_KEY: "" }));
+  assert.throws(() => hostingConfig({ ...replit, REVEAL_FRONTEND_ORIGIN: undefined }));
+  assert.throws(() => hostingConfig({ ...replit, REVEAL_FRONTEND_ORIGIN: "http://reveal.replit.app" }));
+  assert.throws(() => hostingConfig({ ...config, REVEAL_HOSTING_MODE: "unknown" }));
+  assert.throws(() => hostingConfig({ NODE_ENV: "development", REPLIT_DEPLOYMENT: "1" }));
+  assert.equal(authorized(null, hostingConfig(replit)), false);
+  const mutation = new Request("http://internal:3000/api/backend/demo/release", { method: "POST", headers: { origin: "https://attacker.replit.app", "content-type": "application/json" } });
+  assert.equal(safeMutation(mutation, hostingConfig(replit).frontendOrigin), false);
+});
+
 test("signed browser sessions expire and reject tampering and key rotation", () => {
   const now = 1_800_000_000_000;
   const cookie = newSession(config.REVEAL_SESSION_SECRET, now);

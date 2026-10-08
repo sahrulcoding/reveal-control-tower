@@ -44,6 +44,12 @@ class HostingTest(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 api_key()
 
+    def test_replit_configuration_fails_closed_without_production_flag(self):
+        for settings in ({"REPLIT_DEPLOYMENT": "1"}, {"REVEAL_HOSTING_MODE": "replit"}):
+            with patch.dict(os.environ, {**settings, "REVEAL_API_KEY": ""}, clear=True):
+                with self.assertRaises(RuntimeError):
+                    api_key()
+
     def test_full_portfolio_admission_is_atomic(self):
         for index in range(100 // len(CYCLES)):
             portfolio(f"hosting-browser-{index}", PortfolioFilters())
