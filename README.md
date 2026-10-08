@@ -24,24 +24,28 @@ In another terminal:
 ```bash
 cd frontend
 npm ci
-NEXT_PUBLIC_API_URL=http://localhost:8000 npm run dev
+npm run dev
 ```
 
-Open http://localhost:3000. The API URL is required: there is no hard-coded
-operational fallback. For a production frontend build, set `NEXT_PUBLIC_API_URL`
-when running `npm run build`, then `npm start`. Existing `/health` is unchanged.
-FastAPI OpenAPI documentation is available at http://localhost:8000/docs.
+Open http://localhost:3000. Browser requests use `/api/backend`; the Next.js server
+connects to `REVEAL_BACKEND_URL` (defaults to localhost **only in development**).
+Production requires the server-only credentials in [the Render Free guide](docs/RENDER_FREE_DEPLOY.md).
+Do not use `NEXT_PUBLIC_*` for hosting credentials. Public backend health remains
+at `/health`; interactive API documentation is disabled. Development access is
+unprotected unless credentials are configured. Never expose a development server
+on the internet.
 
 ## Validate
 
 ```bash
 cd backend
+pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
 python export_frontend_contract.py
 cd ../frontend
 npm test
 npm run lint
-NEXT_PUBLIC_API_URL=http://localhost:8000 npm run build
+npm run build
 npx tsc --noEmit
 ```
 

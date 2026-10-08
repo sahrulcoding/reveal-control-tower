@@ -15,25 +15,14 @@ export class HealthRequestError extends Error {
   }
 }
 
-export function getApiBaseUrl(): string | undefined {
-  const value = process.env.NEXT_PUBLIC_API_URL?.trim();
-  if (!value) {
-    return undefined;
-  }
-  return value.replace(/\/$/, "");
+export function getApiBaseUrl(): string {
+  return "/api/backend";
 }
 
 export async function fetchBackendHealth(
   signal?: AbortSignal
 ): Promise<HealthResponse> {
   const baseUrl = getApiBaseUrl();
-
-  if (!baseUrl) {
-    throw new HealthRequestError(
-      "NEXT_PUBLIC_API_URL is not configured",
-      "config"
-    );
-  }
 
   let response: Response;
   try {

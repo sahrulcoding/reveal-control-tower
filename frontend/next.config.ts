@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  experimental: { cpus: 1, proxyClientMaxBodySize: "3mb" },
   turbopack: {
     rules: {
       "*.css": {

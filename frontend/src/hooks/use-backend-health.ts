@@ -8,7 +8,7 @@ import {
 } from "@/lib/api/health";
 import type { BackendHealthStatus } from "@/lib/domain/status";
 
-const HEALTH_TIMEOUT_MS = 8000;
+const HEALTH_TIMEOUT_MS = 95000;
 
 export type BackendHealthState = {
   status: BackendHealthStatus;

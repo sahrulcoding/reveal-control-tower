@@ -42,6 +42,7 @@ export function BackendHealthIndicator() {
         <div className="mt-2 space-y-1 text-xs leading-4 text-muted-foreground">
           <p>Connectivity only.<br />Not account readiness.</p>
           <p className="tabular-nums">{health.lastCheckedAt ? `Checked ${formatDisplayTimestamp(health.lastCheckedAt)}` : "Checking backend…"}</p>
+          {health.status === "unknown" ? <p>Free hosting may take a minute to wake.</p> : null}
           {health.status === "unavailable" && health.detail ? <p className="break-words">{health.detail}</p> : null}
         </div>
       ) : null}

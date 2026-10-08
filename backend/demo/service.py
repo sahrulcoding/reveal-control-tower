@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone, date
 from copy import deepcopy
 from threading import RLock
+from time import monotonic
 from fastapi import HTTPException
 from .calculations import calculate, expected_premium, contestability_window
 from .models import (
@@ -34,6 +35,31 @@ from .state import DemoState
 
 LOCK = RLock()
 SESSIONS: dict[str | tuple[str, str], DemoState] = {}
+LAST_ACCESS: dict[str, float] = {}
+MAX_CYCLE_STATES = 100
+SESSION_IDLE_SECONDS = 1800
+
+
+def expire_idle_sessions(now: float) -> None:
+    """Reclaim whole inactive browser sessions, never evict an active account cycle."""
+    owners = {key[0] if isinstance(key, tuple) else key for key in SESSIONS}
+    for owner in list(LAST_ACCESS):
+        if owner not in owners:
+            LAST_ACCESS.pop(owner)
+    expired = {owner for owner, at in LAST_ACCESS.items()
+               if now - at >= SESSION_IDLE_SECONDS}
+    for key in list(SESSIONS):
+        owner = key[0] if isinstance(key, tuple) else key
+        if owner in expired:
+            SESSIONS.pop(key)
+    for owner in expired:
+        LAST_ACCESS.pop(owner)
+    if expired:
+        # Late import avoids the existing intake -> service dependency cycle.
+        from operations.intake import PREVIEWS
+        for preview_id, preview in list(PREVIEWS.items()):
+            if preview["session"] in expired:
+                PREVIEWS.pop(preview_id)
 
 
 def initial_state(
@@ -123,15 +149,27 @@ def get_state(
 ) -> DemoState:
     # The original /demo API and first account workspace share the same state.
     # Other cycles use tuple keys; session IDs cannot collide with cycle keys.
-    key = session if cycle_id == "DEMO-ACCT-01@2026-Q2" else (session, cycle_id)
-    if key not in SESSIONS:
-        if len(SESSIONS) >= 100:
+    with LOCK:
+        now = monotonic()
+        expire_idle_sessions(now)
+        # Reserve a full portfolio for each admitted browser. Otherwise a ninth
+        # browser could create four cycles then fail midway through /portfolio.
+        from portfolio.catalog import CYCLES
+        owners = {key[0] if isinstance(key, tuple) else key for key in SESSIONS}
+        if session not in owners and (len(owners) + 1) * len(CYCLES) > MAX_CYCLE_STATES:
             raise HTTPException(
                 503,
-                "Demo session capacity reached; restart the demo server to clear memory.",
+                "Sandbox is at capacity. Inactive sessions expire after 30 minutes. Try again later; active work has been preserved.",
+                headers={"Retry-After": "60"},
             )
-        SESSIONS[key] = initial_state(account_id, cycle_id)
-    return SESSIONS[key]
+        key = session if cycle_id == "DEMO-ACCT-01@2026-Q2" else (session, cycle_id)
+        if key not in SESSIONS:
+            if len(SESSIONS) >= MAX_CYCLE_STATES:
+                raise HTTPException(503, "Sandbox cycle capacity reached. Try again later.",
+                                    headers={"Retry-After": "60"})
+            SESSIONS[key] = initial_state(account_id, cycle_id)
+        LAST_ACCESS[session] = now
+        return SESSIONS[key]
 
 
 def validation(state: DemoState) -> list[ValidationResult]:

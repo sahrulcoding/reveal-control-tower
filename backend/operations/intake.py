@@ -13,7 +13,7 @@ from uuid import uuid4
 from fastapi import HTTPException
 from demo.calculations import calculate
 from demo.models import AuditEvent
-from demo.service import get_state, snapshot, LOCK
+from demo.service import get_state, snapshot, LOCK, SESSIONS
 from portfolio.service import resolve_cycle, contextual_snapshot
 from .models import (
     FieldDefinition,
@@ -80,6 +80,15 @@ FIELDS = [
 ]
 REQUIRED = {f.id for f in FIELDS if f.required}
 PREVIEWS: dict[str, dict] = {}
+MAX_RETAINED_INPUT_BYTES = 32 * 1024 * 1024
+MAX_RETAINED_IMPORT_ROWS = 10_000
+
+
+def retained_input_bytes():
+    # Conservative: accepted previews can reference the same bytes as imports.
+    return sum(len(v["raw"]) for v in PREVIEWS.values()) + sum(
+        len(source["raw"]) for state in SESSIONS.values() for source in state.imports
+    )
 
 
 def _prune():
@@ -358,6 +367,9 @@ def upload(session, account_id, period, request: UploadRequest):
     headers, rows = _rows(raw)
     with LOCK:
         _prune()
+        state = get_state(session, account_id, f"{account_id}@{period}")
+        if retained_input_bytes() + len(raw) > MAX_RETAINED_INPUT_BYTES:
+            raise HTTPException(503, "Sandbox input memory capacity reached. Inactive sessions and previews expire automatically; existing sources are preserved.")
         own = [
             k
             for k, v in PREVIEWS.items()
@@ -370,7 +382,6 @@ def upload(session, account_id, period, request: UploadRequest):
             raise HTTPException(
                 503, "Preview capacity reached. Existing previews expire in 15 minutes."
             )
-        state = get_state(session, account_id, f"{account_id}@{period}")
         now = datetime.now(timezone.utc)
         id = uuid4().hex
         value = dict(
@@ -453,6 +464,12 @@ def commit(session, account_id, period, id, request: CommitRequest):
                 409,
                 "Session limit: 10 accepted inputs per cycle. No prior source is discarded; start a fresh session for more inputs.",
             )
+        retained_rows = sum(len(source["records"]) for item in SESSIONS.values()
+                            for source in item.imports)
+        if retained_input_bytes() + len(value["raw"]) > MAX_RETAINED_INPUT_BYTES:
+            raise HTTPException(503, "Sandbox input memory capacity reached. Existing sources and this preview are preserved. Try after inactive sessions expire.")
+        if retained_rows + len(value["records"]) > MAX_RETAINED_IMPORT_ROWS:
+            raise HTTPException(503, "Sandbox retained-row capacity reached. Existing source versions are preserved. Try after inactive sessions expire.")
         prior = snapshot(state)
         metadata = dict(
             id=id,

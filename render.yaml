@@ -1,0 +1,57 @@
+# Two public Web Services only. No databases, disks, private services, or paid plans.
+services:
+  - type: web
+    name: reveal-sandbox-api
+    runtime: python
+    plan: free
+    region: singapore
+    branch: work/reveal-render-free
+    rootDir: backend
+    buildCommand: pip install --no-cache-dir -r requirements.txt
+    startCommand: python -m uvicorn main:app --host 0.0.0.0 --port $PORT --workers 1 --limit-concurrency 20 --timeout-keep-alive 5
+    healthCheckPath: /health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.12
+      - key: REVEAL_ENV
+        value: production
+      - key: WEB_CONCURRENCY
+        value: "1"
+      - key: REVEAL_API_KEY
+        generateValue: true
+  - type: web
+    name: reveal-sandbox-web
+    runtime: node
+    plan: free
+    region: singapore
+    branch: work/reveal-render-free
+    rootDir: frontend
+    buildCommand: npm ci --no-audit --no-fund && npm run build
+    startCommand: npm run start -- --hostname 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_VERSION
+        value: 24.13.0
+      - key: NODE_ENV
+        value: production
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=384
+      - key: RAYON_NUM_THREADS
+        value: "1"
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: REVEAL_BACKEND_URL
+        sync: false
+      - key: REVEAL_API_KEY
+        fromService:
+          type: web
+          name: reveal-sandbox-api
+          envVarKey: REVEAL_API_KEY
+      - key: REVEAL_SESSION_SECRET
+        generateValue: true
+      - key: REVEAL_ACCESS_USER
+        sync: false
+      - key: REVEAL_ACCESS_PASSWORD
+        sync: false

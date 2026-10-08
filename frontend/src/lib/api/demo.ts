@@ -19,11 +19,6 @@ export async function requestApi<T>(
   payload?: unknown,
 ): Promise<T> {
   const base = getApiBaseUrl();
-  if (!base)
-    throw new DemoRequestError(
-      "NEXT_PUBLIC_API_URL is not configured. Start FastAPI and configure the API URL to use the functional demo.",
-      0,
-    );
   const post = revision !== undefined || payload !== undefined;
   let response: Response;
   try {
@@ -31,8 +26,8 @@ export async function requestApi<T>(
       method: post ? "POST" : "GET",
       cache: "no-store",
       signal: signal
-        ? AbortSignal.any([signal, AbortSignal.timeout(10000)])
-        : AbortSignal.timeout(10000),
+        ? AbortSignal.any([signal, AbortSignal.timeout(95000)])
+        : AbortSignal.timeout(95000),
       headers: {
         ...(session ? { "X-Demo-Session": session } : {}),
         ...(!post ? {} : { "Content-Type": "application/json" }),
@@ -50,7 +45,7 @@ export async function requestApi<T>(
       throw error;
     if (error instanceof DOMException && error.name === "TimeoutError")
       throw new DemoRequestError(
-        "Demo request timed out. Refresh before retrying; the server may have recorded the action.",
+        "Control service timed out or is waking up. Wait a minute and refresh before retrying; the server may have recorded the action.",
         408,
       );
     throw new DemoRequestError(
