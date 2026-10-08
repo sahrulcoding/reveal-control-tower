@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { OverviewWorkspace } from "@/components/overview/overview-workspace";
+import { PortfolioOverview } from "@/components/portfolio/portfolio-overview";
 export const metadata: Metadata = { title: "Overview" };
 export default function OverviewPage() {
   return (
@@ -11,7 +11,7 @@ export default function OverviewPage() {
         </p>
       }
     >
-      <OverviewWorkspace />
+      <PortfolioOverview />
     </Suspense>
   );
 }

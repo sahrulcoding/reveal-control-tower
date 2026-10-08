@@ -1,4 +1,6 @@
 "use client";
+
+import { displayOperation } from "@/lib/portfolio/filters";
 import { useEffect, useRef } from "react";
 import { X, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -98,12 +100,12 @@ export function DemoDrawer() {
         </SheetClose>
         <SheetHeader className="border-b border-border p-6 pr-16">
           <p className={`${labelClass} mb-3 text-primary`}>
-            DEMO DATA — synthetic · {snapshot?.provenance.runId}
+            SYNTHETIC SANDBOX DATA · {snapshot?.provenance.runId}
           </p>
           <SheetTitle className="text-2xl leading-8">{title}</SheetTitle>
           <SheetDescription className="mt-2 leading-6">
-            Traceable demo evidence and explicit actions. Original source values
-            are retained.
+            Traceable sandbox evidence and explicit actions. Original source
+            values are retained.
           </SheetDescription>
         </SheetHeader>
         {snapshot && drawer && (
@@ -120,7 +122,7 @@ export function DemoDrawer() {
               role="status"
               className="text-xs leading-5 text-muted-foreground"
             >
-              {pending ? "Updating demo state…" : snapshot.notice}
+              {pending ? "Updating accounting cycle…" : snapshot.notice}
             </p>
             {rule && record && (
               <>
@@ -140,7 +142,9 @@ export function DemoDrawer() {
                   ]}
                 />
                 <div>
-                  <p className={labelClass}>{rule.ruleSource.label}</p>
+                  <p className={labelClass}>
+                    {displayOperation(rule.ruleSource.label)}
+                  </p>
                   <p className="mt-2 text-sm leading-6">
                     {rule.ruleSource.reference}
                   </p>
@@ -184,12 +188,13 @@ export function DemoDrawer() {
                         )
                       }
                     >
-                      Apply controlled correction <ArrowRight aria-hidden />
+                      Apply correction <ArrowRight aria-hidden />
                     </Button>
                     <p className="text-xs leading-5 text-muted-foreground">
-                      USER / DEMO ACTION — updates a controlled working value,
-                      reruns the engines and records an audit event. Real source
-                      correction and checker approval are outside this demo.
+                      USER ACTION · SANDBOX — updates a controlled working
+                      value, reruns the engines and records an audit event. Real
+                      source correction and checker approval are outside this
+                      demo.
                     </p>
                   </>
                 ) : (
@@ -276,7 +281,10 @@ export function DemoDrawer() {
               <>
                 <Facts
                   rows={[
-                    ["Demo timestamp", formatDisplayTimestamp(event.timestamp)],
+                    [
+                      "Scenario timestamp",
+                      formatDisplayTimestamp(event.timestamp),
+                    ],
                     [
                       "Action recorded at",
                       event.recordedAt
@@ -285,11 +293,15 @@ export function DemoDrawer() {
                     ],
                     ["Actor", event.actor],
                     ["Entity", event.entity],
+                    ["Account", event.accountId],
+                    ["Accounting cycle", event.cycleId],
                     ["Run", event.runId],
                     ["Event type", event.demoMarker],
                   ]}
                 />
-                <h3 className="text-lg font-medium">{event.action}</h3>
+                <h3 className="text-lg font-medium">
+                  {displayOperation(event.action)}
+                </h3>
                 <div className="grid gap-4 sm:grid-cols-2">
                   {[
                     ["Before", event.previous],
@@ -310,7 +322,7 @@ export function DemoDrawer() {
               </>
             )}
             <footer className="border-t border-border pt-4 text-xs leading-5 text-muted-foreground">
-              Functional synthetic demo. Calculations and gate decisions are
+              SYNTHETIC SANDBOX DATA. Calculations and gate decisions are
               supplied by FastAPI; actions do not affect real accounts.
             </footer>
           </div>

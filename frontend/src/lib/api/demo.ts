@@ -10,13 +10,13 @@ export class DemoRequestError extends Error {
   }
 }
 
-export async function requestDemo(
+export async function requestApi<T>(
   session: string,
   path = "/demo/snapshot",
   revision?: number,
   reason = "",
   signal?: AbortSignal,
-): Promise<Snapshot> {
+): Promise<T> {
   const base = getApiBaseUrl();
   if (!base)
     throw new DemoRequestError(
@@ -32,7 +32,7 @@ export async function requestDemo(
         ? AbortSignal.any([signal, AbortSignal.timeout(10000)])
         : AbortSignal.timeout(10000),
       headers: {
-        "X-Demo-Session": session,
+        ...(session ? { "X-Demo-Session": session } : {}),
         ...(revision === undefined
           ? {}
           : { "Content-Type": "application/json" }),
@@ -62,6 +62,23 @@ export async function requestDemo(
         : "Demo action was rejected by the API.",
       response.status,
     );
+  return body as T;
+}
+
+export async function requestDemo(
+  session: string,
+  path = "/demo/snapshot",
+  revision?: number,
+  reason = "",
+  signal?: AbortSignal,
+): Promise<Snapshot> {
+  const body = await requestApi<Snapshot>(
+    session,
+    path,
+    revision,
+    reason,
+    signal,
+  );
   if (
     typeof body.revision !== "number" ||
     !body.financial ||
@@ -69,8 +86,8 @@ export async function requestDemo(
     !Array.isArray(body.validation)
   )
     throw new DemoRequestError(
-      "The API returned an incompatible demo snapshot.",
+      "The API returned an incompatible account snapshot.",
       502,
     );
-  return body as Snapshot;
+  return body;
 }

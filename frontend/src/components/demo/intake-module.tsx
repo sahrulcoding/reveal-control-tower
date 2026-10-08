@@ -97,7 +97,7 @@ export function IntakeModule({ snapshot }: { snapshot: Snapshot }) {
           rows={[
             ["Run", snapshot.provenance.runId],
             [
-              "Demo clock",
+              "Scenario clock",
               formatDisplayTimestamp(snapshot.provenance.demoClock),
             ],
             ["Account cutoff", snapshot.provenance.cutoffDate],

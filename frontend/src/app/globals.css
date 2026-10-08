@@ -114,9 +114,15 @@
 }
 
 @layer base {
-  * { @apply border-border outline-ring/50; }
-  body { @apply bg-background text-foreground; }
-  html { @apply font-sans; }
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 3px;
@@ -124,9 +130,14 @@
 }
 
 /* App composition only; generated Base UI primitives stay intact. */
-.reveal-navigation [data-slot="sidebar-menu-button"] { border-radius: 2px; }
-.reveal-navigation [data-slot="sidebar-menu-button"][data-active] > svg { color: var(--primary); }
-.reveal-navigation [data-slot="sidebar-menu-button"]:is(:disabled, [aria-disabled="true"]) {
+.reveal-navigation [data-slot="sidebar-menu-button"] {
+  border-radius: 2px;
+}
+.reveal-navigation [data-slot="sidebar-menu-button"][data-active] > svg {
+  color: var(--primary);
+}
+.reveal-navigation
+  [data-slot="sidebar-menu-button"]:is(:disabled, [aria-disabled="true"]) {
   opacity: 1;
   color: var(--muted-foreground);
 }
@@ -146,12 +157,22 @@
   [data-slot="sidebar-trigger"],
   #main-content summary,
   #main-content select,
-  [data-slot="button"] { min-height: 44px; }
-  [data-slot="sidebar-trigger"] { min-width: 44px; }
+  nav[aria-label="Account workspace views"] button,
+  .reveal-scope-select,
+  [data-slot="button"] {
+    min-height: 44px;
+  }
+  [data-slot="sidebar-trigger"] {
+    min-width: 44px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }

@@ -1,5 +1,7 @@
 "use client";
 
+import { displayOperation } from "@/lib/portfolio/filters";
+
 import { ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -64,10 +66,10 @@ export function GateStatus({ status }: { status: string }) {
 }
 
 const actionLabels: Record<string, string> = {
-  "/demo/reconciliation/review": "Record demo reconciliation review",
-  "/demo/sign-off": "Record demo analyst sign-off",
-  "/demo/scenario/advance-bank": "Advance demo to bank receipt",
-  "/demo/reconciliation/allocate": "Allocate demo bank movement",
+  "/demo/reconciliation/review": "Reconcile statement",
+  "/demo/sign-off": "Sign off",
+  "/demo/scenario/advance-bank": "Advance to bank receipt",
+  "/demo/reconciliation/allocate": "Allocate receipt",
 };
 function GateAction({ gate }: { gate: Gate }) {
   const { pending, perform, openDrawer } = useDemo();
@@ -103,7 +105,7 @@ function GateAction({ gate }: { gate: Gate }) {
         )
       }
     >
-      {actionLabels[gate.action] ?? "Record demo action"}
+      {actionLabels[gate.action] ?? "Record action"}
     </Button>
   );
 }
@@ -128,8 +130,7 @@ export function ControlChecklist({
         <GateStatus status={summary.status} />
       </div>
       <p className="mb-4 text-xs leading-5 text-muted-foreground">
-        DEMO CONTROL DESIGN — explicit gate dependencies for this synthetic
-        scenario.
+        ASSUMPTION — explicit gate dependencies for this sandbox scenario.
       </p>
       <ol className="divide-y divide-border border-y border-border">
         {summary.gates.map((gate) => (
@@ -175,11 +176,11 @@ export function ControlChecklist({
             }
             className="h-10 rounded-sm bg-foreground text-background hover:bg-foreground/85"
           >
-            Record demo release <ArrowRight aria-hidden />
+            Release statement <ArrowRight aria-hidden />
           </Button>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">
             {summary.recordedAt
-              ? `Demo release recorded ${formatDisplayTimestamp(summary.recordedAt)}.`
+              ? `Release recorded ${formatDisplayTimestamp(summary.recordedAt)}.`
               : "Release is available only after every control passes. This does not post a real statement."}
           </p>
         </div>
@@ -220,7 +221,9 @@ export function CalculationBasis({ trace }: { trace: CalculationTrace }) {
         </ul>
       </div>
       <div>
-        <h3 className={labelClass}>{trace.ruleSource.label}</h3>
+        <h3 className={labelClass}>
+          {displayOperation(trace.ruleSource.label)}
+        </h3>
         <p className="mt-2 text-sm leading-6">{trace.ruleSource.reference}</p>
         <p className="mt-2 text-xs leading-5 text-muted-foreground">
           {trace.ruleSource.caveat}
@@ -265,7 +268,7 @@ export function ValidationQueue({ results }: { results: ValidationResult[] }) {
                 <p className="font-mono text-xs">{result.recordId}</p>
                 <p className="mt-1 text-sm font-medium">{result.ruleName}</p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {result.ruleId} · {result.ruleSource.label}
+                  {result.ruleId} · {displayOperation(result.ruleSource.label)}
                 </p>
               </TableCell>
               <TableCell className="px-4">
@@ -335,7 +338,9 @@ export function ClaimReview({ snapshot }: { snapshot: Snapshot }) {
         ]}
       />
       <div>
-        <h3 className={labelClass}>{claim.ruleSource.label}</h3>
+        <h3 className={labelClass}>
+          {displayOperation(claim.ruleSource.label)}
+        </h3>
         <p className="mt-2 text-sm leading-6">{claim.ruleSource.reference}</p>
         <p className="mt-2 text-xs leading-5 text-muted-foreground">
           {claim.ruleSource.caveat}
@@ -372,11 +377,11 @@ export function ClaimReview({ snapshot }: { snapshot: Snapshot }) {
             }
             className="h-10 rounded-sm bg-foreground text-background hover:bg-foreground/85"
           >
-            Record demo review <Check aria-hidden />
+            Record review <Check aria-hidden />
           </Button>
           <p className="text-xs leading-5 text-muted-foreground">
-            USER / DEMO ACTION — acknowledges the flag and evidence gap for this
-            demo; it does not approve the claim.
+            USER ACTION · SANDBOX — acknowledges the flag and evidence gap for
+            this demo; it does not approve the claim.
           </p>
         </>
       )}

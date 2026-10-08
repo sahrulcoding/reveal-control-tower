@@ -85,7 +85,7 @@ export function AccountReadiness({ snapshot }: { snapshot: Snapshot }) {
           </div>
           <p className="mt-3 text-xs leading-5 text-muted-foreground">
             {release.status === "released"
-              ? "Demo release recorded. This is an accounting adjustment, not received cash."
+              ? "Release recorded. This is an accounting adjustment, not received cash."
               : "Calculated expected impact. Controlled working values require the remaining release controls."}
           </p>
         </div>
@@ -120,7 +120,7 @@ export function AccountReadiness({ snapshot }: { snapshot: Snapshot }) {
             ))}
           </dl>
           <p className="mt-3 text-xs leading-5 text-muted-foreground">
-            Demo clock and workflow state update through explicit, audited
+            Scenario clock and workflow state update through explicit, audited
             actions.
           </p>
         </div>

@@ -23,11 +23,14 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
+import { useDemo } from "@/components/demo/demo-provider";
 
 const DEMO_ROLE = "TA analyst";
 
 export function AppSidebar() {
   const pathname = usePathname();
+  const { isAccountView, activeAccountId, accountHref, portfolioHref, view } =
+    useDemo();
   const { isMobile, setOpenMobile } = useSidebar();
 
   return (
@@ -59,18 +62,24 @@ export function AppSidebar() {
 
       <SidebarContent className="reveal-navigation px-2 pb-4">
         <nav aria-label="Main navigation">
-          {NAV_GROUPS.map((group) => (
+          {NAV_GROUPS.filter(
+            (group) => group.id !== "account-operations" || isAccountView,
+          ).map((group) => (
             <SidebarGroup key={group.id} className="py-2">
               <SidebarGroupLabel className="mb-1 text-xs leading-4 font-medium tracking-[0.04em] text-muted-foreground uppercase">
-                <span className="whitespace-normal">{group.label}</span>
+                <span className="whitespace-normal! overflow-visible! text-clip! leading-4">{group.label}</span>
               </SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {group.items.map((item) => {
                     const Icon = item.icon;
-                    const isActive = Boolean(
-                      item.href && pathname.startsWith(item.href),
-                    );
+                    const href =
+                      item.view && activeAccountId
+                        ? accountHref(activeAccountId, item.view)
+                        : portfolioHref(item.href);
+                    const isActive = item.view
+                      ? view === item.view
+                      : Boolean(item.href && pathname === item.href);
 
                     if (item.planned) {
                       return (
@@ -80,10 +89,12 @@ export function AppSidebar() {
                             aria-disabled="true"
                             title={item.plannedReason ?? undefined}
                             tooltip={`${item.title} — Planned`}
-                            className="h-10 gap-2 pr-[58px] text-[13px]"
+                            className="h-auto min-h-10 gap-2 py-2 pr-[58px] text-[13px]"
                           >
                             <Icon />
-                            <span>{item.title}</span>
+                            <span className="whitespace-normal! overflow-visible! text-clip! leading-4">
+                              {item.title}
+                            </span>
                           </SidebarMenuButton>
                           <SidebarMenuBadge>
                             <Badge
@@ -107,14 +118,16 @@ export function AppSidebar() {
                           onClick={() => {
                             if (isMobile) setOpenMobile(false);
                           }}
-                          render={<Link href={item.href ?? "/overview"} />}
+                          render={<Link href={href} />}
                           className={cn(
                             "h-10 gap-2 border-l-[3px] border-l-transparent text-[13px]",
                             "data-active:border-l-primary data-active:bg-surface-selected data-active:font-semibold data-active:text-sidebar-foreground",
                           )}
                         >
                           <Icon />
-                          <span>{item.title}</span>
+                          <span className="whitespace-normal! overflow-visible! text-clip! leading-4">
+                            {item.title}
+                          </span>
                         </SidebarMenuButton>
                       </SidebarMenuItem>
                     );
@@ -130,12 +143,12 @@ export function AppSidebar() {
         <BackendHealthIndicator />
         <div
           className="flex h-9 items-center gap-2 px-1 text-xs group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0"
-          aria-label={`Demo role: ${DEMO_ROLE}`}
+          aria-label={`Sandbox role: ${DEMO_ROLE}`}
           title="Role-level demo identity; no authentication or access control"
         >
           <UserRound className="size-4 shrink-0" aria-hidden />
           <span className="truncate group-data-[collapsible=icon]:hidden">
-            Demo role · {DEMO_ROLE}
+            Sandbox role · {DEMO_ROLE}
           </span>
         </div>
       </SidebarFooter>

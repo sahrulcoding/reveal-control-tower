@@ -1,148 +1,102 @@
 "use client";
-
-import { ChevronDown } from "lucide-react";
-
-import { useAccountScope } from "@/hooks/use-account-scope";
-import { demoScopeOptions } from "@/lib/demo/scope-options";
-import { scopeToQuery } from "@/lib/domain/scope";
-import { buttonVariants } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
+import { useDemo } from "@/components/demo/demo-provider";
+import { PortfolioFiltersBar } from "@/components/portfolio/portfolio-filters";
 import { SidebarTrigger } from "@/components/ui/sidebar";
-import { cn } from "@/lib/utils";
-
-function ScopeMenu({
-  label,
-  value,
-  options,
-  onValueChange,
-}: {
-  label: string;
-  value: string;
-  options: readonly { id: string; label: string }[];
-  onValueChange: (value: string) => void;
-}) {
-  const selected =
-    options.find((option) => option.id === value)?.label ?? value;
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        className={cn(
-          buttonVariants({ variant: "ghost", size: "sm" }),
-          "h-8 max-w-full min-w-0 justify-between gap-2 rounded-sm px-2 text-[13px] hover:bg-secondary",
-        )}
-        aria-label={`${label}: ${selected}`}
-      >
-        <span className="truncate">{selected}</span>
-        <ChevronDown
-          className="size-3 shrink-0 text-muted-foreground"
-          aria-hidden
-        />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="start"
-        className="w-56 rounded-sm border border-border shadow-sm"
-      >
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>{label}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={value} onValueChange={onValueChange}>
-            {options.map((option) => (
-              <DropdownMenuRadioItem
-                key={option.id}
-                value={option.id}
-                className="min-h-9 rounded-sm px-2"
-              >
-                {option.label}
-              </DropdownMenuRadioItem>
-            ))}
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
-        <p className="border-t border-border px-2 py-2 text-xs leading-5 text-muted-foreground">
-          One synthetic account is available.
-        </p>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
 
 export function AppHeader() {
-  const { query, setQuery, scope, isDemoAccountSelected } = useAccountScope();
-
+  const router = useRouter();
+  const {
+    catalog,
+    filters,
+    setFilters,
+    isAccountView,
+    activeAccountId,
+    activeAccount,
+    accountHref,
+    portfolioHref,
+    view,
+  } = useDemo();
   return (
     <header className="sticky top-0 z-20 border-b border-border bg-card">
-      <div className="mx-auto flex min-h-[76px] w-full max-w-[1680px] flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 md:px-8">
-        <SidebarTrigger
-          className="size-8 shrink-0 rounded-sm text-muted-foreground"
-          aria-label="Toggle sidebar"
-        />
-        <p className="text-xs font-semibold tracking-[0.12em] uppercase">
-          Control Tower
-        </p>
-        <span className="hidden h-6 w-px bg-border xl:block" aria-hidden />
-        <nav
-          className="flex min-w-0 basis-full flex-wrap items-center gap-x-1 gap-y-1 sm:ml-11 sm:basis-auto xl:ml-0 xl:flex-1"
-          aria-label="Account scope"
-        >
-          <ScopeMenu
-            label="Cedant"
-            value={query.cedant}
-            options={demoScopeOptions.cedants}
-            onValueChange={(cedant) => setQuery({ ...query, cedant })}
+      <div className="mx-auto flex min-h-[88px] w-full max-w-[1680px] flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3 md:px-8">
+        <div className="flex items-center gap-3">
+          <SidebarTrigger
+            className="size-8 shrink-0 rounded-sm text-muted-foreground"
+            aria-label="Toggle sidebar"
           />
-          <span className="text-muted-foreground" aria-hidden>
-            ·
-          </span>
-          <ScopeMenu
-            label="Treaty"
-            value={query.treaty}
-            options={demoScopeOptions.treaties}
-            onValueChange={(treaty) => setQuery({ ...query, treaty })}
-          />
-          <span className="text-muted-foreground" aria-hidden>
-            ·
-          </span>
-          <ScopeMenu
-            label="Currency"
-            value={query.currency}
-            options={demoScopeOptions.currencies}
-            onValueChange={() => setQuery({ ...query, currency: "IDR" })}
-          />
-          <div className="ml-auto border-l border-border pl-2">
-            <ScopeMenu
-              label="Quarter"
-              value={query.period}
-              options={demoScopeOptions.periods}
-              onValueChange={(period) => setQuery({ ...query, period })}
-            />
+          <div>
+            <p className="text-xs font-semibold tracking-[0.13em] uppercase">
+              Control Tower
+            </p>
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Technical Accounting
+            </p>
           </div>
-        </nav>
-      </div>
-      {!isDemoAccountSelected ? (
-        <div
-          className="flex flex-wrap items-center gap-2 border-t border-border bg-secondary px-4 py-2 text-xs md:px-8"
-          role="status"
-        >
-          <p>
-            No demo account matches the requested scope. The preview below
-            describes the demo reference account.
-          </p>
-          <button
-            type="button"
-            className="font-medium text-primary underline underline-offset-4"
-            onClick={() => setQuery(scopeToQuery(scope))}
-          >
-            Restore demo scope
-          </button>
+          <span className="ml-1 border border-violet-200 bg-violet-50 px-2 py-1 text-[10px] font-semibold tracking-[0.08em] text-violet-800">
+            SANDBOX
+          </span>
         </div>
-      ) : null}
+        <div className="ml-auto max-w-full min-w-0">
+          {isAccountView ? (
+            <div className="flex flex-wrap items-center gap-4">
+              <Link
+                className="inline-flex min-h-8 items-center gap-1 text-xs text-muted-foreground hover:text-primary"
+                href={portfolioHref()}
+              >
+                <ArrowLeft className="size-3.5" aria-hidden /> Portfolio
+              </Link>
+              <label className="grid gap-1 text-[10px] tracking-wide text-muted-foreground uppercase">
+                Account
+                <select
+                  aria-label="Account workspace"
+                  value={activeAccountId ?? ""}
+                  onChange={(event) =>
+                    router.push(accountHref(event.target.value, view))
+                  }
+                  className="reveal-scope-select h-8 max-w-[240px] border-b border-border bg-transparent text-[13px] font-medium tracking-normal text-foreground normal-case"
+                >
+                  {!activeAccount && (
+                    <option value={activeAccountId ?? ""}>
+                      Unknown account
+                    </option>
+                  )}
+                  {catalog?.accounts.map((account) => (
+                    <option key={account.id} value={account.id}>
+                      {
+                        catalog.cedants.find((c) => c.id === account.cedantId)
+                          ?.name
+                      }{" "}
+                      · {account.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="grid gap-1 text-[10px] tracking-wide text-muted-foreground uppercase">
+                Quarter
+                <select
+                  aria-label="Quarter"
+                  value={filters.period}
+                  onChange={(event) =>
+                    setFilters({ ...filters, period: event.target.value })
+                  }
+                  className="reveal-scope-select h-8 border-b border-border bg-transparent text-[13px] font-medium tracking-normal text-foreground normal-case"
+                >
+                  {catalog?.periods.map((period) => (
+                    <option key={period.id} value={period.id}>
+                      {period.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          ) : (
+            <PortfolioFiltersBar />
+          )}
+        </div>
+      </div>
     </header>
   );
 }

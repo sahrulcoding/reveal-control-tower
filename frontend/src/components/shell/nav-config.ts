@@ -1,42 +1,32 @@
 import type { LucideIcon } from "lucide-react";
 import {
-  BarChart3,
+  Building2,
   ClipboardList,
+  Files,
   History,
   ListChecks,
   Scale,
   Shield,
   Upload,
+  Wallet,
+  Workflow,
+  BarChart3,
+  Database,
 } from "lucide-react";
-
-export type NavGroupId =
-  "control" | "data-operations" | "financial-risk" | "evidence";
-
+import type { WorkspaceView } from "@/lib/portfolio/filters";
 export type NavItem = {
   title: string;
-  href?:
-    | "/overview"
-    | "/data-intake"
-    | "/data-quality"
-    | "/validation"
-    | "/reconciliation"
-    | "/claims-review"
-    | "/audit-trail";
+  href?: string;
   icon: LucideIcon;
   planned: boolean;
   plannedReason: string | null;
+  view?: WorkspaceView;
 };
-
-export type NavGroup = {
-  id: NavGroupId;
-  label: string;
-  items: NavItem[];
-};
-
+export type NavGroup = { id: string; label: string; items: NavItem[] };
 export const NAV_GROUPS: NavGroup[] = [
   {
     id: "control",
-    label: "Control",
+    label: "Control center",
     items: [
       {
         title: "Overview",
@@ -45,52 +35,87 @@ export const NAV_GROUPS: NavGroup[] = [
         planned: false,
         plannedReason: null,
       },
+      {
+        title: "Accounts",
+        href: "/accounts",
+        icon: Building2,
+        planned: false,
+        plannedReason: null,
+      },
+      {
+        title: "My Work",
+        icon: Workflow,
+        planned: true,
+        plannedReason:
+          "Assigned-work queues are planned; use the portfolio work queue.",
+      },
     ],
   },
   {
-    id: "data-operations",
-    label: "Data Operations",
+    id: "account-operations",
+    label: "Account operations",
     items: [
       {
         title: "Data Intake",
-        href: "/data-intake",
         icon: Upload,
+        view: "intake",
         planned: false,
         plannedReason: null,
       },
       {
         title: "Data Quality",
-        href: "/data-quality",
         icon: BarChart3,
+        view: "quality",
         planned: false,
         plannedReason: null,
       },
       {
         title: "Validation",
-        href: "/validation",
         icon: ListChecks,
+        view: "validation",
+        planned: false,
+        plannedReason: null,
+      },
+      {
+        title: "Reconciliation",
+        icon: Scale,
+        view: "reconciliation",
+        planned: false,
+        plannedReason: null,
+      },
+      {
+        title: "Claims Review",
+        icon: ClipboardList,
+        view: "claims",
+        planned: false,
+        plannedReason: null,
+      },
+      {
+        title: "Audit Trail",
+        icon: History,
+        view: "audit",
         planned: false,
         plannedReason: null,
       },
     ],
   },
   {
-    id: "financial-risk",
-    label: "Financial & Risk Controls",
+    id: "financial",
+    label: "Financial operations",
     items: [
       {
-        title: "Reconciliation",
-        href: "/reconciliation",
-        icon: Scale,
-        planned: false,
-        plannedReason: null,
+        title: "Statements",
+        icon: Files,
+        planned: true,
+        plannedReason:
+          "Portfolio statement management is planned; release controls are available inside an account.",
       },
       {
-        title: "Claims Review",
-        href: "/claims-review",
-        icon: ClipboardList,
-        planned: false,
-        plannedReason: null,
+        title: "Cash & Settlement",
+        icon: Wallet,
+        planned: true,
+        plannedReason:
+          "Portfolio cash operations are planned; sandbox allocation is available inside an account.",
       },
     ],
   },
@@ -99,9 +124,9 @@ export const NAV_GROUPS: NavGroup[] = [
     label: "Evidence",
     items: [
       {
-        title: "Audit Trail",
-        href: "/audit-trail",
-        icon: History,
+        title: "Source Inventory",
+        href: "/sources",
+        icon: Database,
         planned: false,
         plannedReason: null,
       },

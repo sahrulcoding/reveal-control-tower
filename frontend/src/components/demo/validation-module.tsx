@@ -46,9 +46,9 @@ export function ValidationModule({ snapshot }: { snapshot: Snapshot }) {
       </div>
       <ValidationQueue results={results} />
       <p className="mt-4 text-sm leading-6 text-muted-foreground">
-        DEMO RULE — synthetic rate basis. The queue exposes source, controlled
-        value, expected value and remaining difference. No AI anomaly score is
-        used.
+        SYNTHETIC SANDBOX DATA — rate basis. The queue exposes source,
+        controlled value, expected value and remaining difference. No AI anomaly
+        score is used.
       </p>
     </OverviewSection>
   );

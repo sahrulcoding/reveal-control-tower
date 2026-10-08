@@ -1,5 +1,7 @@
 # Functional demo contract
 
+> Phase 1 v2: this canonical TL engine is now accessible through Accounts → Account Workspace. Its calculations and guards remain unchanged. See [V2_FOUNDATION.md](V2_FOUNDATION.md) for account/cycle isolation, portfolio endpoints and coverage.
+
 ## Architecture
 
 `backend/demo/source_data.py` contains the canonical synthetic inputs. Pure

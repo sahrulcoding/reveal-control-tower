@@ -1,8 +1,8 @@
-# REVEAL Control Tower — functional competition demo
+# REVEAL Control Tower — portfolio operations sandbox
 
 A Next.js / Base UI frontend connected to one authoritative FastAPI calculation
 and control layer. The approved light editorial visual system is retained.
-This is a synthetic Technical Accounting demo, not a production accounting system.
+Phase 1 supports a multi-account Technical Accounting sandbox, with explicit source coverage and preserved TL controls. Read [v2 architecture](docs/V2_FOUNDATION.md) and [source inventory](docs/SOURCE_INVENTORY.md).
 
 ## Run locally
 
@@ -38,8 +38,8 @@ python export_frontend_contract.py
 cd ../frontend
 npm test
 npm run lint
-npx tsc --noEmit
 NEXT_PUBLIC_API_URL=http://localhost:8000 npm run build
+npx tsc --noEmit
 ```
 
 `contracts.ts` is generated from the Pydantic response model. Regenerate it after
@@ -48,8 +48,8 @@ formatting and filtering remain frontend concerns.
 
 ## Live demo story
 
-1. Overview starts blocked; inspect the premium exception and calculation basis.
-2. Apply the controlled **demo** correction. Source IDR 100,000 stays unchanged;
+1. Overview opens the portfolio. Use Accounts → Bahtera Life TL sandbox → Validation; inspect the premium exception and calculation basis.
+2. Apply the controlled correction. Source IDR 100,000 stays unchanged;
    the controlled value becomes IDR 120,000. Expected total is IDR 620,000.
 3. Inspect and record the contestability review. This does not approve a claim.
 4. In Reconciliation, record the difference review, analyst sign-off and release.
@@ -60,6 +60,6 @@ formatting and filtering remain frontend concerns.
 7. Open Audit Trail to inspect before/after values and timestamps. Reset restores
    the canonical scenario in a new run and retains earlier demo audit history.
 
-All six sidebar modules are connected views of the same browser-session state.
+The account workspace offers six operational views of its isolated cycle. Cakrawala Life has a second explicitly synthetic TL fixture; both exist only for Q2 2026. Earlier quarters and other products show No Data. Global My Work, Statements and Cash & Settlement remain planned.
 Read [the functional contract](docs/FUNCTIONAL_DEMO.md) for rules, endpoints,
 controls, financial bases and limitations.

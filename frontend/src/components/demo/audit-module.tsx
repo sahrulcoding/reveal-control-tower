@@ -1,3 +1,6 @@
+"use client";
+
+import { displayOperation } from "@/lib/portfolio/filters";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,7 +21,7 @@ export function AuditModule({ snapshot }: { snapshot: Snapshot }) {
     <OverviewSection
       id="audit-history"
       number="01"
-      title="Demo audit history"
+      title="Cycle audit history"
       aside={`${snapshot.audit.length} events · newest action first`}
     >
       <div className="border-y border-border bg-card">
@@ -26,7 +29,7 @@ export function AuditModule({ snapshot }: { snapshot: Snapshot }) {
           <TableHeader>
             <TableRow>
               {[
-                "Demo time / run",
+                "Scenario time / run",
                 "Action / entity",
                 "Actor / marker",
                 "Evidence",
@@ -49,15 +52,17 @@ export function AuditModule({ snapshot }: { snapshot: Snapshot }) {
                   </p>
                 </TableCell>
                 <TableCell className="min-w-72 max-w-96 px-4 whitespace-normal">
-                  <p className="text-sm font-medium">{event.action}</p>
+                  <p className="text-sm font-medium">
+                    {displayOperation(event.action)}
+                  </p>
                   <p className="mt-1 text-xs text-muted-foreground">
                     {event.entity}
                   </p>
                 </TableCell>
                 <TableCell className="px-4">
-                  <p className="text-sm">{event.actor}</p>
+                  <p className="text-sm">{displayOperation(event.actor)}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {event.demoMarker}
+                    {displayOperation(event.demoMarker)}
                   </p>
                 </TableCell>
                 <TableCell className="px-4">
@@ -75,7 +80,7 @@ export function AuditModule({ snapshot }: { snapshot: Snapshot }) {
         </Table>
       </div>
       <p className="mt-4 text-sm leading-6 text-muted-foreground">
-        Append-only within this in-memory demo session. Reset starts a new
+        Append-only within this in-memory sandbox session. Reset starts a new
         canonical run and preserves history. Details show before/after, reason,
         rule source and actual action time. Server restart clears all sessions.
       </p>

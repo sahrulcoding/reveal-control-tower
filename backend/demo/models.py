@@ -16,6 +16,9 @@ class ActionRequest(Model):
 
 class Scope(Model):
     account_id: str = "DEMO-ACCT-01"
+    cycle_id: str = "DEMO-ACCT-01@2026-Q2"
+    business_line_id: str = "term-life"
+    business_line_name: str = "Term Life"
     cedant_id: str = "bahtera"
     cedant_name: str = "Bahtera Life"
     treaty_id: str = "demo-tl"
@@ -26,6 +29,9 @@ class Scope(Model):
 
 
 class Source(Model):
+    account_id: str = "DEMO-ACCT-01"
+    cycle_id: str = "DEMO-ACCT-01@2026-Q2"
+    classification: Literal["SYNTHETIC SANDBOX DATA"] = "SYNTHETIC SANDBOX DATA"
     id: str
     name: str
     kind: str
@@ -39,6 +45,8 @@ class Source(Model):
 
 
 class Record(Model):
+    account_id: str = "DEMO-ACCT-01"
+    cycle_id: str = "DEMO-ACCT-01@2026-Q2"
     id: str
     source_standard_premium: str
     extra_premium: str
@@ -173,6 +181,8 @@ class Claim(Model):
 
 
 class AuditEvent(Model):
+    account_id: str = "DEMO-ACCT-01"
+    cycle_id: str = "DEMO-ACCT-01@2026-Q2"
     id: str
     sequence: int
     run_id: str

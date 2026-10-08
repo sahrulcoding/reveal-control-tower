@@ -31,11 +31,13 @@ from .source_data import (
 from .state import DemoState
 
 LOCK = RLock()
-SESSIONS: dict[str, DemoState] = {}
+SESSIONS: dict[str | tuple[str, str], DemoState] = {}
 
 
-def initial_state() -> DemoState:
-    state = DemoState()
+def initial_state(
+    account_id="DEMO-ACCT-01", cycle_id="DEMO-ACCT-01@2026-Q2"
+) -> DemoState:
+    state = DemoState(account_id=account_id, cycle_id=cycle_id)
     for timestamp, action, entity in [
         (
             "2026-07-11T09:15:00+07:00",
@@ -50,6 +52,8 @@ def initial_state() -> DemoState:
     ]:
         state.events.append(
             AuditEvent(
+                account_id=state.account_id,
+                cycle_id=state.cycle_id,
                 id=f"DEMO-EVT-{len(state.events)+1:03d}",
                 sequence=len(state.events) + 1,
                 run_id=state.run_id,
@@ -68,15 +72,20 @@ def initial_state() -> DemoState:
     return state
 
 
-def get_state(session: str) -> DemoState:
-    if session not in SESSIONS:
+def get_state(
+    session: str, account_id="DEMO-ACCT-01", cycle_id="DEMO-ACCT-01@2026-Q2"
+) -> DemoState:
+    # The original /demo API and first account workspace share the same state.
+    # Other cycles use tuple keys; session IDs cannot collide with cycle keys.
+    key = session if cycle_id == "DEMO-ACCT-01@2026-Q2" else (session, cycle_id)
+    if key not in SESSIONS:
         if len(SESSIONS) >= 100:
             raise HTTPException(
                 503,
                 "Demo session capacity reached; restart the demo server to clear memory.",
             )
-        SESSIONS[session] = initial_state()
-    return SESSIONS[session]
+        SESSIONS[key] = initial_state(account_id, cycle_id)
+    return SESSIONS[key]
 
 
 def validation(state: DemoState) -> list[ValidationResult]:
@@ -590,7 +599,7 @@ def snapshot(state: DemoState) -> Snapshot:
     available = sum(source.available for source in sources)
     return Snapshot(
         revision=state.revision,
-        scope=Scope(),
+        scope=Scope(account_id=state.account_id, cycle_id=state.cycle_id),
         provenance=Provenance(
             run_id=state.run_id,
             as_of=state.clock.isoformat(),
@@ -637,7 +646,7 @@ def action(
     release, _ = controls(state, results, f)
     previous: dict = {}
     current: dict = {}
-    entity, source, title = "DEMO-ACCT-01", "DEMO CONTROL DESIGN", ""
+    entity, source, title = state.account_id, "DEMO CONTROL DESIGN", ""
     # Validate every prerequisite before touching state, time, revision or history.
     if name == "correct":
         issue = next(result for result in results if result.id == "DEMO-EX-01")
@@ -754,7 +763,11 @@ def action(
             state.generation,
         )
         fresh = DemoState(
-            revision=revision, generation=generation + 1, events=preserved_events
+            account_id=state.account_id,
+            cycle_id=state.cycle_id,
+            revision=revision,
+            generation=generation + 1,
+            events=preserved_events,
         )
         state.__dict__.update(fresh.__dict__)
         current = {
@@ -786,6 +799,8 @@ def action(
     sequence = len(state.events) + 1
     state.events.append(
         AuditEvent(
+            account_id=state.account_id,
+            cycle_id=state.cycle_id,
             id=f"DEMO-EVT-{sequence:03d}",
             sequence=sequence,
             run_id=state.run_id,

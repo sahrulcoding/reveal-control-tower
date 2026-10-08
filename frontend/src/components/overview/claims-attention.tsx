@@ -1,3 +1,6 @@
+"use client";
+
+import { displayOperation } from "@/lib/portfolio/filters";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Snapshot } from "@/lib/demo/contracts";
@@ -40,7 +43,7 @@ export function ClaimsAttention({ snapshot }: { snapshot: Snapshot }) {
               ["Evidence availability", claim.evidence.join(" · ")],
               [
                 "Rule source",
-                `${claim.ruleSource.label} · ${claim.ruleSource.reference}`,
+                `${displayOperation(claim.ruleSource.label)} · ${claim.ruleSource.reference}`,
               ],
             ].map(([label, value]) => (
               <div key={label}>

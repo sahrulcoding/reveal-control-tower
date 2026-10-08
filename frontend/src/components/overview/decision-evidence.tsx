@@ -45,7 +45,7 @@ export function DecisionEvidence({ snapshot }: { snapshot: Snapshot }) {
             <div>
               <h3 className="text-sm font-medium">Evidence sufficiency</h3>
               <p className="mt-1 text-xl font-medium text-status-warning">
-                Demo references only
+                Synthetic references only
               </p>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
                 {snapshot.provenance.sourceSummary}. Availability is not a

@@ -6,6 +6,8 @@ from .models import AuditEvent
 
 @dataclass
 class DemoState:
+    account_id: str = "DEMO-ACCT-01"
+    cycle_id: str = "DEMO-ACCT-01@2026-Q2"
     revision: int = 0
     generation: int = 1
     clock: datetime = INITIAL_CLOCK
