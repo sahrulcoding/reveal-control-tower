@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "buildCommand": "python initialize_database.py",
+  "regions": ["sin1"],
+  "functions": {
+    "main.py": { "maxDuration": 60, "excludeFiles": "{tests/**,__pycache__/**,.venv/**}" }
+  }
+}

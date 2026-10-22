@@ -9,7 +9,7 @@ function equal(left, right) {
 }
 
 export function hostingConfig(env = process.env) {
-  const protectedMode = env.NODE_ENV === "production" || Boolean(env.RENDER);
+  const protectedMode = env.NODE_ENV === "production" || Boolean(env.RENDER) || Boolean(env.VERCEL);
   const user = env.REVEAL_ACCESS_USER || "";
   const password = env.REVEAL_ACCESS_PASSWORD || "";
   const secret = env.REVEAL_SESSION_SECRET || "";
@@ -20,10 +20,11 @@ export function hostingConfig(env = process.env) {
   const backend = new URL(env.REVEAL_BACKEND_URL || "http://127.0.0.1:8000");
   if (backend.username || backend.password || backend.search || backend.hash || backend.pathname !== "/" ||
       (protectedMode ? backend.protocol !== "https:" : !["http:", "https:"].includes(backend.protocol)) ||
-      (protectedMode && !backend.hostname.endsWith(".onrender.com"))) {
-    throw new Error("Backend must use its public HTTPS onrender.com origin");
+      (protectedMode && (backend.port || ![".vercel.app", ".onrender.com"].some(suffix => backend.hostname.endsWith(suffix))))) {
+    throw new Error("Backend must use its public HTTPS vercel.app or onrender.com origin");
   }
-  const publicUrl = env.REVEAL_FRONTEND_ORIGIN || env.RENDER_EXTERNAL_URL;
+  const publicUrl = env.REVEAL_FRONTEND_ORIGIN || env.RENDER_EXTERNAL_URL ||
+    (env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined);
   if (protectedMode && !publicUrl) throw new Error("Public frontend origin is required");
   const frontend = publicUrl ? new URL(publicUrl) : null;
   if (frontend && (frontend.protocol !== "https:" || frontend.username || frontend.password || frontend.pathname !== "/" || frontend.search || frontend.hash)) {

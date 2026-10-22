@@ -27,6 +27,19 @@ A, B = ACCOUNT_IDS
 Q = "2026-Q2"
 
 
+
+# Pure domain tests use explicit working copies; HTTP tests use PostgreSQL.
+from state_context import isolated_state
+
+def setUpModule():
+    global _working_copy
+    _working_copy = isolated_state()
+    _working_copy.__enter__()
+
+def tearDownModule():
+    _working_copy.__exit__(None, None, None)
+
+
 class OperationsTest(unittest.TestCase):
     def setUp(self):
         self.session = "ops-" + self._testMethodName

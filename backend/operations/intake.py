@@ -79,8 +79,10 @@ FIELDS = [
     ]
 ]
 REQUIRED = {f.id for f in FIELDS if f.required}
-PREVIEWS: dict[str, dict] = {}
-MAX_RETAINED_INPUT_BYTES = 32 * 1024 * 1024
+from state_context import ScopedMapping
+
+PREVIEWS = ScopedMapping("previews")
+MAX_RETAINED_INPUT_BYTES = 2 * 1024 * 1024
 MAX_RETAINED_IMPORT_ROWS = 10_000
 
 
@@ -369,7 +371,7 @@ def upload(session, account_id, period, request: UploadRequest):
         _prune()
         state = get_state(session, account_id, f"{account_id}@{period}")
         if retained_input_bytes() + len(raw) > MAX_RETAINED_INPUT_BYTES:
-            raise HTTPException(503, "Sandbox input memory capacity reached. Inactive sessions and previews expire automatically; existing sources are preserved.")
+            raise HTTPException(503, "Session input budget reached. Existing sources are preserved; ask the presenter to archive this session.")
         own = [
             k
             for k, v in PREVIEWS.items()
@@ -467,9 +469,9 @@ def commit(session, account_id, period, id, request: CommitRequest):
         retained_rows = sum(len(source["records"]) for item in SESSIONS.values()
                             for source in item.imports)
         if retained_input_bytes() + len(value["raw"]) > MAX_RETAINED_INPUT_BYTES:
-            raise HTTPException(503, "Sandbox input memory capacity reached. Existing sources and this preview are preserved. Try after inactive sessions expire.")
+            raise HTTPException(503, "Session input budget reached. Existing sources and this preview are preserved.")
         if retained_rows + len(value["records"]) > MAX_RETAINED_IMPORT_ROWS:
-            raise HTTPException(503, "Sandbox retained-row capacity reached. Existing source versions are preserved. Try after inactive sessions expire.")
+            raise HTTPException(503, "Session retained-row capacity reached. Existing source versions are preserved.")
         prior = snapshot(state)
         metadata = dict(
             id=id,

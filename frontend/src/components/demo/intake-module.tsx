@@ -144,8 +144,8 @@ export function IntakeModule({ snapshot }: { snapshot: Snapshot }) {
               reinsured_amount, rate_per_mille, period_factor. Optional: age,
               sex. Whole IDR; supplied rates need external verification.
               Acceptance replaces premium inputs and clears dependent reviews.
-              Claims and bank fixtures remain synthetic. Session memory only;
-              server restart clears uploads. Annexes A–G and the complete
+              Claims and bank fixtures remain synthetic. Upload synthetic demo data only.
+              Accepted inputs persist across server restarts; unaccepted previews expire after 15 minutes. Annexes A–G and the complete
               106-field dictionary are unavailable.
             </p>
           </details>

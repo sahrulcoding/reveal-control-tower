@@ -11,6 +11,19 @@ from demo.source_data import RECORDS, CLAIM_AMOUNT, BANK_AMOUNT, INITIAL_CLOCK
 from demo.service import action, initial_state, snapshot, get_state, SESSIONS
 
 
+
+# Pure domain tests use explicit working copies; HTTP tests use PostgreSQL.
+from state_context import isolated_state
+
+def setUpModule():
+    global _working_copy
+    _working_copy = isolated_state()
+    _working_copy.__enter__()
+
+def tearDownModule():
+    _working_copy.__exit__(None, None, None)
+
+
 class CalculationsTest(unittest.TestCase):
     def test_financial_invariants(self):
         self.assertEqual(commission(600000), 75000)

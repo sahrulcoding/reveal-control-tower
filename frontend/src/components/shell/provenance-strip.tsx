@@ -21,7 +21,7 @@ export function ProvenanceStrip({ className }: { className?: string }) {
         <details className="relative">
           <summary className="cursor-pointer underline decoration-dotted underline-offset-2">Session storage</summary>
           <p className="absolute left-0 top-6 z-40 w-72 rounded-md border border-border bg-card p-3 text-xs leading-5 shadow-sm">
-            Work is held in memory for this browser. Inactive sessions expire after 30 minutes. Hosting sleep, restart or deployment can reset all work. Export evidence before closing your review.
+            Saved work persists in PostgreSQL across hosting sleep, restarts and deployments. Access stays isolated to this browser through an eight-hour signed session. Cookie expiry or clearing starts a new session; earlier evidence remains retained for the presenter.
           </p>
         </details>
         {isAccountView ? (

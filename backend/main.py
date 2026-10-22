@@ -1,12 +1,17 @@
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
-from hosting import api_key, require_api_key
+from hosting import api_key, require_api_key, production, session_secret
+from database import database_url
+from state_middleware import StateMiddleware
 from demo.routes import router as demo_router
 from portfolio.routes import router as portfolio_router
 
 from operations.routes import router as intake_router
 
 api_key()  # Refuse production startup without credentials.
+session_secret()
+if production():
+    database_url()  # Validation only; no database work during serverless import.
 app = FastAPI(title="REVEAL Control Tower API", version="0.4.0",
               docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -44,3 +49,4 @@ app.include_router(demo_router, dependencies=[Depends(require_api_key)])
 app.include_router(portfolio_router, dependencies=[Depends(require_api_key)])
 
 app.include_router(intake_router, dependencies=[Depends(require_api_key)])
+app.add_middleware(StateMiddleware)

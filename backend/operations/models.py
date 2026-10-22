@@ -75,7 +75,7 @@ class ImportHistory(Model):
     previews: list[ImportPreview]
     accepted: list[dict[str, str | int | bool | None]]
     persistence: str = (
-        "Session memory only. Raw bytes are never written to Git; server restart clears uploads."
+        "PostgreSQL session storage. Accepted sources and audit evidence survive server restarts; unaccepted previews expire after 15 minutes."
     )
 
 

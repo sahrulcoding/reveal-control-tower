@@ -1,1 +1,1 @@
-"""Session-scoped functional demo. No production persistence or accounting posting."""
+"""Session-scoped synthetic demo with PostgreSQL persistence; no real accounting posting."""

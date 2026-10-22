@@ -84,9 +84,9 @@ export function AuditModule({ snapshot }: { snapshot: Snapshot }) {
           Retention & timestamp basis
         </summary>
         <p className="mt-2 leading-5">
-          Append-only within this in-memory session. Reset preserves history in
+          Audit evidence is retained in PostgreSQL for this browser session. Reset preserves history in
           a new run. Event details include before/after values, reason, source
-          and actual action time. Server restart clears sessions.
+          and actual action time. Server restarts preserve saved evidence.
         </p>
       </details>
     </OverviewSection>

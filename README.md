@@ -7,6 +7,14 @@ approved light editorial visual system are integrated. Read the
 definitions, checks and remaining sandbox limitations.
 Phase 1 supports a multi-account Technical Accounting sandbox, with explicit source coverage and preserved TL controls. Read [v2 architecture](docs/V2_FOUNDATION.md) and [source inventory](docs/SOURCE_INVENTORY.md).
 
+## Vercel Hobby + Neon Free
+
+This branch uses PostgreSQL as the authoritative session/workflow store. Follow
+[the Dashboard deployment guide](docs/VERCEL_NEON_DEPLOY.md) and
+[verification evidence and limitations](docs/VERCEL_NEON_VERIFICATION.md).
+Two Vercel projects use roots `frontend` and `backend`; share only the frontend URL.
+The previous Render guide describes the historical memory-backed deployment.
+
 ## Run locally
 
 Use Node 20.9+ and Python 3.10+ (validated here on Node 24 and Python 3.12).
@@ -16,6 +24,8 @@ cd backend
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
+# Set DATABASE_URL in your shell to your local PostgreSQL database.
+python initialize_database.py
 uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
@@ -29,7 +39,8 @@ npm run dev
 
 Open http://localhost:3000. Browser requests use `/api/backend`; the Next.js server
 connects to `REVEAL_BACKEND_URL` (defaults to localhost **only in development**).
-Production requires the server-only credentials in [the Render Free guide](docs/RENDER_FREE_DEPLOY.md).
+Production requires the server-only credentials and Neon setup in
+[the Vercel + Neon guide](docs/VERCEL_NEON_DEPLOY.md).
 Do not use `NEXT_PUBLIC_*` for hosting credentials. Public backend health remains
 at `/health`; interactive API documentation is disabled. Development access is
 unprotected unless credentials are configured. Never expose a development server
@@ -41,6 +52,8 @@ on the internet.
 cd backend
 pip install -r requirements-dev.txt
 python -m unittest discover -s tests -v
+# For DB integration tests, set REVEAL_TEST_DATABASE_URL to a disposable PostgreSQL DB.
+# Tests create/drop an isolated schema. Never point this at the competition database.
 python export_frontend_contract.py
 cd ../frontend
 npm test

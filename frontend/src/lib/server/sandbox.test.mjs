@@ -52,3 +52,14 @@ test("mutations require same-origin JSON; cross-site forms cannot perform action
   assert.ok(safeMutation(behindTls, "https://reveal.onrender.com"));
   assert.equal(safeMutation(behindTls, "https://other.onrender.com"), false);
 });
+
+test("Vercel production origins work without exposing server credentials", () => {
+  const vercel = { ...config, REVEAL_BACKEND_URL: "https://reveal-api.vercel.app", RENDER_EXTERNAL_URL: undefined, VERCEL: "1", VERCEL_PROJECT_PRODUCTION_URL: "reveal-demo.vercel.app" };
+  const hosting = hostingConfig(vercel);
+  assert.equal(hosting.backend, "https://reveal-api.vercel.app");
+  assert.equal(hosting.frontendOrigin, "https://reveal-demo.vercel.app");
+  assert.throws(() => hostingConfig({ ...vercel, NODE_ENV: "development", REVEAL_API_KEY: "" }));
+  assert.throws(() => hostingConfig({ ...vercel, REVEAL_BACKEND_URL: "https://reveal-api.vercel.app.attacker.example" }));
+  assert.throws(() => hostingConfig({ ...vercel, REVEAL_BACKEND_URL: "https://reveal-api.vercel.app:8443" }));
+  assert.throws(() => hostingConfig({ ...vercel, REVEAL_FRONTEND_ORIGIN: "https://reveal-demo.vercel.app/path" }));
+});

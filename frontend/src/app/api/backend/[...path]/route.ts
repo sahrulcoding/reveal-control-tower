@@ -3,6 +3,7 @@ import { allowedPath, authorized, hostingConfig, safeMutation, sessionId, SESSIO
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 const MAX_BODY_BYTES = 2 * 1024 * 1024; // Allows existing 1 MiB CSV encoded as JSON/base64.
 
 function failure(detail: string, status: number) {
@@ -23,6 +24,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   if (!session && path !== "health") return failure("Your sandbox session expired. Reload the page before continuing.", 401);
   const headers = new Headers({ "X-Reveal-Api-Key": hosting.apiKey, "Accept": "application/json" });
   if (session) headers.set("X-Demo-Session", session);
+  if (hosting.protectedMode) headers.set("X-Reveal-Session", request.cookies.get(SESSION_COOKIE)!.value);
   let body: Uint8Array | undefined;
   if (request.method === "POST") {
     if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES) return failure("Request exceeds the sandbox upload limit.", 413);
@@ -48,7 +50,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   try {
     const upstream = await fetch(`${hosting.backend}/${path}${request.nextUrl.search}`, {
       method: request.method, headers, body: body as BodyInit | undefined,
-      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(90000),
+      cache: "no-store", redirect: "error", signal: AbortSignal.timeout(45000),
     });
     const responseHeaders = new Headers({ "Content-Type": "application/json", "Cache-Control": "private, no-store" });
     const retry = upstream.headers.get("retry-after");
