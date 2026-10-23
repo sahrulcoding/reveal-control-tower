@@ -1,3 +1,5 @@
+> Historical local verification for migration commit `8317c13`. For the current Production recovery and cloud evidence, see [PRODUCTION_RECOVERY_2026-10-23.md](PRODUCTION_RECOVERY_2026-10-23.md).
+
 # REVEAL — Vercel + Neon verification record
 
 Prepared on 22 October 2026 for `work/reveal-vercel-neon`, based on `work/reveal-render-free` at `9dd76d5de67a9ced09c12b412db4eda3093a7340`.

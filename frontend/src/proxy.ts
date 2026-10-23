@@ -1,14 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authorized, hostingConfig, newSession, sessionId, SESSION_COOKIE, SESSION_SECONDS } from "@/lib/server/config";
+import { accessAuthorized, ACCESS_COOKIE, hostingConfig, newSession, sessionId, SESSION_COOKIE, SESSION_SECONDS } from "@/lib/server/config";
 
 export function proxy(request: NextRequest) {
   let hosting;
   try { hosting = hostingConfig(); } catch {
     return NextResponse.json({ detail: "Sandbox hosting configuration is incomplete." }, { status: 503 });
   }
-  if (!authorized(request.headers.get("authorization"), hosting)) {
-    return new NextResponse("Sandbox access required. Use the credentials provided by the presenter.", {
-      status: 401, headers: { "WWW-Authenticate": 'Basic realm="REVEAL competition sandbox", charset="UTF-8"', "Cache-Control": "no-store" },
+  if (!accessAuthorized(request.headers.get("authorization"), request.cookies.get(ACCESS_COOKIE)?.value, hosting)) {
+    if (request.method === "GET" && !request.nextUrl.pathname.startsWith("/api/")) {
+      const response = NextResponse.redirect(new URL("/login", request.url));
+      response.headers.set("Cache-Control", "private, no-store");
+      return response;
+    }
+    return NextResponse.json({ detail: "Sandbox access required. Sign in before continuing." }, {
+      status: 401, headers: { "Cache-Control": "no-store" },
     });
   }
   const response = NextResponse.next();
@@ -26,4 +31,4 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: ["/((?!healthz$).*)"] };
+export const config = { matcher: ["/((?!healthz$|login$|api/auth/login$|_next/static/|_next/image$|brand/).*)"] };

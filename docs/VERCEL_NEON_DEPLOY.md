@@ -4,7 +4,7 @@ Tanggal pemeriksaan dokumentasi: **22 Oktober 2026**. Branch: **`work/reveal-ver
 
 Panduan ini menyiapkan **dua proyek Vercel dari satu repo**, dengan satu URL frontend untuk dibagikan kepada juri. Backend tetap FastAPI; financial engine tetap Python. Komputer pribadi tidak perlu menjalankan server sesudah kedua proyek berhasil dipublikasikan.
 
-**Status: kode dan pengujian lokal disiapkan; deployment cloud belum dilakukan.** Tidak ada akun Vercel/Neon, layanan berbayar, atau kartu pembayaran yang dibuat melalui pekerjaan ini. Hasil pengujian dan hal yang belum terbukti tercatat di [VERCEL_NEON_VERIFICATION.md](VERCEL_NEON_VERIFICATION.md). Jangan menyebut deployment cloud berhasil sebelum checklist akhir di bawah lulus.
+**Status terbaru (23 Oktober 2026): pemulihan deployment Production sedang diverifikasi.** Proyek yang sudah ada digunakan kembali; tidak ada proyek baru, layanan berbayar, atau kartu pembayaran yang dibuat. Lihat [catatan pemulihan Production](PRODUCTION_RECOVERY_2026-10-23.md) untuk bukti terbaru. Hasil pengujian dan hal yang belum terbukti tercatat di [VERCEL_NEON_VERIFICATION.md](VERCEL_NEON_VERIFICATION.md). Jangan menyebut deployment cloud berhasil sebelum checklist akhir di bawah lulus.
 
 ## 1. Pastikan paket gratis sesuai tujuan
 
@@ -14,7 +14,7 @@ Panduan ini menyiapkan **dua proyek Vercel dari satu repo**, dengan satu URL fro
 | [Fair Use](https://vercel.com/docs/limits/fair-use-guidelines) mendefinisikan penggunaan komersial secara luas, termasuk tujuan memperoleh keuntungan finansial. | **Asumsi yang belum disetujui penyedia:** proyek mahasiswa ini merupakan demonstrasi pribadi nonkomersial. Dokumentasi tidak secara khusus mengecualikan lomba berhadiah. Jika penggunaan terkait hadiah finansial, sponsor, klien, atau kepentingan operasional IndonesiaRe, minta penjelasan Vercel sebelum mempublikasikannya di Hobby. Jangan menganggap branding IndonesiaRe sebagai izin penggunaan komersial. |
 | [Neon Free](https://neon.com/pricing) berbiaya $0 tanpa kartu; dokumentasi saat diperiksa menyebut 100 CU-hours/bulan/proyek, 1 GB PostgreSQL/proyek, dan scale-to-zero. | Buat satu proyek database Free. Tidak perlu Neon Auth, Functions, Object Storage, atau Marketplace berbayar. |
 
-Aplikasi memakai HTTP Basic Authentication milik REVEAL. **Jangan membeli fitur Password Protection Vercel**; fitur tersebut tidak dibutuhkan untuk password demo ini. Keduanya adalah mekanisme berbeda.
+Aplikasi memakai halaman login milik REVEAL dengan cookie akses bertanda tangan (HttpOnly, Secure, SameSite=Strict, kedaluwarsa 8 jam). Kredensial demo tetap sama; HTTP Basic tetap didukung untuk klien API yang sudah ada. **Jangan membeli fitur Password Protection Vercel**; fitur tersebut tidak dibutuhkan untuk password demo ini. Keduanya adalah mekanisme berbeda.
 
 ## 2. Siapkan akun dan tiga rahasia pribadi
 
@@ -111,7 +111,7 @@ Tambahkan variabel berikut untuk **Production** saja:
 
 `REVEAL_FRONTEND_ORIGIN` boleh belum diisi saat deployment pertama: di Vercel aplikasi dapat memakai system variable `VERCEL_PROJECT_PRODUCTION_URL`. Setelah domain diketahui, isikan origin eksplisit dan redeploy. Jika system variable tidak tersedia, halaman akan memberi 503 sampai origin diisi; aplikasi tidak membuka akses tanpa konfigurasi.
 
-Import, pilih branch produksi, dan buat deployment dari branch tersebut. Jangan berbagi URL default-branch/Preview. Pastikan Vercel Authentication tidak menutup Production frontend untuk juri; REVEAL akan menampilkan prompt username/password melalui browser. Jangan mengaktifkan add-on password berbayar.
+Import, pilih branch produksi, dan buat deployment dari branch tersebut. Jangan berbagi URL default-branch/Preview. Pastikan Vercel Authentication tidak menutup Production frontend untuk juri; REVEAL akan menampilkan halaman login username/password. Jangan mengaktifkan add-on password berbayar.
 
 **Setelah mengubah Environment Variables, lakukan redeploy proyek yang terkait.** Mengubah nilai di Dashboard tidak mengubah deployment yang sudah berjalan.
 
@@ -119,7 +119,7 @@ Import, pilih branch produksi, dan buat deployment dari branch tersebut. Jangan 
 
 Gunakan domain Production frontend yang stabil, pada HTTPS:
 
-1. Buka tanpa kredensial: browser harus meminta username/password. Masuk dengan kredensial demo. Tidak perlu akun Vercel bagi juri.
+1. Buka tanpa kredensial: halaman login harus meminta username/password. Masuk dengan kredensial demo. Tidak perlu akun Vercel bagi juri.
 2. Pastikan logo IndonesiaRe, Overview, Accounts, serta indikator backend tampil dan data berhasil dimuat. Jangan menjadikan `/healthz` atau `/health` sebagai satu-satunya bukti sehat.
 3. Klik **Start Guided Demo** → Bahtera Life TL Q2 2026. Sumber awal record pertama tetap **Rp100.000**.
 4. **Review premium exception → Apply correction**. Nilai terkendali menjadi **Rp120.000**, total premi **Rp620.000**, controlled statement **Rp442.500**. Source asli tetap dipertahankan.

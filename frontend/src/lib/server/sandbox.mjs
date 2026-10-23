@@ -2,6 +2,7 @@
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
 export const SESSION_COOKIE = "reveal_session";
+export const ACCESS_COOKIE = "reveal_access";
 export const SESSION_SECONDS = 8 * 60 * 60;
 
 function equal(left, right) {
@@ -37,6 +38,19 @@ export function authorized(header, config) {
   if (!config.protectedMode && !config.password) return true;
   if (!header || !header.startsWith("Basic ") || header.length > 4096) return false;
   return equal(Buffer.from(header.slice(6), "base64").toString("utf8"), `${config.user}:${config.password}`);
+}
+
+// Domain-separated from workflow sessions; rotating either credential invalidates access.
+function accessKey(config) {
+  return createHmac("sha256", config.secret).update(JSON.stringify(["reveal-access-v1", config.user, config.password])).digest("base64url");
+}
+
+export function newAccess(config, now = Date.now()) {
+  return newSession(accessKey(config), now);
+}
+
+export function accessAuthorized(header, cookie, config, now = Date.now()) {
+  return authorized(header, config) || Boolean(sessionId(cookie, accessKey(config), now));
 }
 
 export function newSession(secret, now = Date.now()) {

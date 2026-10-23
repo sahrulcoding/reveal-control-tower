@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { allowedPath, authorized, hostingConfig, newSession, sessionId, safeMutation, SESSION_SECONDS } from "./sandbox.mjs";
+import { accessAuthorized, newAccess, allowedPath, authorized, hostingConfig, newSession, sessionId, safeMutation, SESSION_SECONDS } from "./sandbox.mjs";
 
 const config = {
   NODE_ENV: "production", REVEAL_BACKEND_URL: "https://example-api.onrender.com",
@@ -33,6 +33,20 @@ test("signed browser sessions expire and reject tampering and key rotation", () 
   assert.equal(sessionId(cookie.replace(/.$/, "!"), config.REVEAL_SESSION_SECRET, now), null);
   assert.equal(sessionId(cookie, "different-secret", now), null);
   assert.equal(sessionId(`${cookie}.extra`, config.REVEAL_SESSION_SECRET, now), null);
+});
+
+test("demo access is signed, expires, and cannot be replaced by a workflow identity", () => {
+  const hosting = hostingConfig(config);
+  const now = 1_800_000_000_000;
+  const token = newAccess(hosting, now);
+  assert.ok(accessAuthorized(null, token, hosting, now));
+  assert.equal(accessAuthorized(null, token, hosting, now + SESSION_SECONDS * 1000), false);
+  assert.equal(accessAuthorized(null, token.replace(/.$/, "!"), hosting, now), false);
+  assert.equal(accessAuthorized(null, newSession(hosting.secret, now), hosting, now), false);
+  for (const change of [{ secret: "different-secret" }, { password: "different-password" }, { user: "another-user" }]) {
+    assert.equal(accessAuthorized(null, token, { ...hosting, ...change }, now), false);
+  }
+  assert.equal(accessAuthorized(null, null, hosting, now), false);
 });
 
 test("proxy routes cannot target arbitrary origins or internal paths", () => {

@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { allowedPath, authorized, hostingConfig, safeMutation, sessionId, SESSION_COOKIE } from "@/lib/server/config";
+import { allowedPath, accessAuthorized, ACCESS_COOKIE, hostingConfig, safeMutation, sessionId, SESSION_COOKIE } from "@/lib/server/config";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   let hosting;
   try { hosting = hostingConfig(); } catch { return failure("Sandbox hosting configuration is incomplete.", 503); }
   // Independent checks here: access protection does not depend solely on Proxy.
-  if (!authorized(request.headers.get("authorization"), hosting)) return failure("Sandbox access required.", 401);
+  if (!accessAuthorized(request.headers.get("authorization"), request.cookies.get(ACCESS_COOKIE)?.value, hosting)) return failure("Sandbox access required.", 401);
   const path = (await context.params).path.join("/");
   if (!allowedPath(path, request.method)) return failure("Unknown sandbox operation.", 404);
   if (!safeMutation(request, hosting.frontendOrigin)) return failure("Same-origin JSON requests required.", 403);
@@ -24,7 +24,7 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
   if (!session && path !== "health") return failure("Your sandbox session expired. Reload the page before continuing.", 401);
   const headers = new Headers({ "X-Reveal-Api-Key": hosting.apiKey, "Accept": "application/json" });
   if (session) headers.set("X-Demo-Session", session);
-  if (hosting.protectedMode) headers.set("X-Reveal-Session", request.cookies.get(SESSION_COOKIE)!.value);
+  if (hosting.protectedMode && session) headers.set("X-Reveal-Session", request.cookies.get(SESSION_COOKIE)!.value);
   let body: Uint8Array | undefined;
   if (request.method === "POST") {
     if (Number(request.headers.get("content-length")) > MAX_BODY_BYTES) return failure("Request exceeds the sandbox upload limit.", 413);
@@ -57,7 +57,19 @@ async function forward(request: NextRequest, context: { params: Promise<{ path: 
     if (retry) responseHeaders.set("Retry-After", retry);
     // Do not relay hosting HTML, redirects, cookies, or credentials to the browser.
     if (!upstream.headers.get("content-type")?.includes("application/json")) return failure("Control service is waking up or unavailable. Wait a minute and refresh.", 502);
-    if (upstream.status === 401) return failure("Control service credentials need administrator attention.", 502);
+    if (upstream.status === 401) {
+      // Only log known, non-secret categories. Never log tokens, cookies or request bodies.
+      const reasons: Record<string, string> = {
+        "Server credentials required": "api_key",
+        "A browser session is required": "session_missing",
+        "Signed browser session required": "signature_missing",
+        "Browser session expired or invalid": "session_expired_or_invalid",
+        "Browser session signature is invalid": "signature_invalid",
+      };
+      const detail = await upstream.json().catch(() => ({}));
+      console.warn("reveal_backend_auth_rejected", { reason: reasons[detail.detail] || "unknown" });
+      return failure("Control service credentials need administrator attention.", 502);
+    }
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch {
     return failure("Control service is waking up or unavailable. Wait a minute, then refresh before retrying an action; it may already have been recorded.", 504);
